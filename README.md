@@ -82,26 +82,30 @@ llegó «…»*.
 
 ## Publicar tu sitio
 
-Las páginas se guardan en un repositorio público de tu GitHub y las sirve [Render](https://render.com), donde los sitios
-como este son gratis. Necesitas una cuenta en cada uno y la [orden de Render](https://render.com/docs/cli).
+Las páginas se guardan en un repositorio público de tu GitHub y las sirve GitHub Pages. Solo necesitas una cuenta gratis.
 
-Escribe `publicar` en la terminal y sigue lo que te dice. La primera vez:
+En la carpeta de tus notas, escribe `publicar` y sigue lo que te dice. La primera vez:
 
-1. Se abren GitHub y Render en tu navegador para que autorices. Solo se hace una vez por computadora.
+1. Se abre GitHub en tu navegador para que autorices. Solo se hace una vez por computadora.
 2. Te pregunta cómo se va a llamar el sitio. Con **Enter** aceptas el nombre que propone.
 3. Te enseña qué notas se van a hacer públicas y espera tu «s».
 
-Queda en `https://el-nombre.onrender.com`. Después basta con `publicar`, o con el botón **Publicar** de la vista local.
-Si algo se interrumpe a la mitad, vuelve a escribirlo: sigue donde se quedó. A algunas cuentas Render les pide verificar
-una tarjeta antes de crear su primer sitio; si te toca, `publicar` te lo dice y te da el enlace.
+Queda en `https://tu-usuario.github.io/el-nombre`. Después basta con `publicar`, o con el botón **Publicar** de la vista local.
+Si algo se interrumpe a la mitad, vuelve a escribirlo: sigue donde se quedó.
+
+¿Prefieres [Render](https://render.com)? La primera vez escribe `publicar --render`. Hace falta una cuenta ahí y la
+[orden de Render](https://render.com/docs/cli); la dirección es `https://el-nombre.onrender.com`.
 
 Se sube solo la carpeta `publico/`: las páginas (con el código que se ve en ellas), sus imágenes y tus PDF. Los cuadernos
 y los `.tex` no salen de tu computadora, y las contraseñas no pasan por este programa.
 
 ## Tu lista de notas: `notas.yml`
 
-`web archivo` agrega la nota a esta lista por ti. También puedes dar una carpeta, con `web mis-apuntes`: sale todo lo que
-pongas en ella. El orden de la lista es el orden del sitio.
+`web archivo` agrega la nota a esta lista por ti. 
+
+Cada carpeta con su `notas.yml` es un sitio aparte, con su propia dirección. Para estrenar uno, entra a la carpeta de tus
+notas y escribe `web`, o `web mis-apuntes` desde afuera: sale todo lo que pongas en ella. Las notas sueltas, que no están
+en la carpeta de ningún sitio, van a uno que vive en la carpeta de este programa. El orden de la lista es el orden del sitio.
 
 ```yaml
 titulo: Apuntes de Física
@@ -118,7 +122,7 @@ notas:
 | En una nota | Para qué |
 |---|---|
 | `titulo`, `subtitulo` | cambiar los que trae el archivo |
-| `direccion` | cómo termina su dirección: `tarea-3` → `…onrender.com/tarea-3/` |
+| `direccion` | cómo termina su dirección: `tarea-3` → `…/tarea-3/` |
 | `codigo` | `plegado` (lo normal), `visible` u `oculto` |
 | `figura` | cuál sale en la portada, por su etiqueta: `fig-campana` |
 | `pdf: false` | no ofrecer el PDF |
@@ -145,15 +149,15 @@ grande**.
 ## Otras órdenes
 
 ```bash
-web                          # abre el sitio completo
+web                          # abre el sitio de la carpeta donde estás
 publicar tarea.tex           # la agrega al sitio, si no estaba, y lo publica
 publicar --nombre mis-notas  # la primera vez, con el nombre ya decidido
 web quitar tarea.ipynb       # la saca del sitio (tu archivo no se toca); se va de internet cuando vuelves a publicar
 web construir                # hace las páginas sin abrir nada
-web limpiar                  # quita de publico/ lo que sobra de versiones anteriores; pregunta antes
+web limpiar                  # quita lo que sobra de versiones anteriores; pregunta antes
 ```
 
-**En dos computadoras:** instálalo en las dos y copia de una a la otra `notas.yml` y `publicacion.json`, para que
+**En dos computadoras:** instálalo en las dos y copia de una a la otra tu carpeta de notas, con su `notas.yml` y su `publicacion.json`, para que
 publiquen en el mismo sitio. Se publica lo que tenga la computadora desde la que corres `publicar`.
 
 ## Cómo está hecho
@@ -169,7 +173,7 @@ gráficas de ROOT. Este programa une esas piezas, traduce el LaTeX que pandoc no
 | `guia/` | la guía para empezar, hecha con el mismo programa |
 | `ejemplos/` | una nota y una presentación para probar |
 | `pruebas/` | con el entorno `apuntes` activo, `python pruebas/prueba.py` revisa que todo siga funcionando |
-| `notas.yml`, `publicacion.json`, `publico/`, `.obra/` | lo tuyo. Git no lo sube |
+| `notas.yml`, `publicacion.json`, `publico/`, `.obra/`, `.sitios/` | lo tuyo. Git no lo sube |
 
 ¿Un `.tex` que no sale bien? Abre un *issue* con el pedazo más chico que falle. Si lo arreglas tú, agrega ese pedazo a
 `pruebas/casos.txt`.

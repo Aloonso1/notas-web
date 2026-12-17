@@ -2,14 +2,15 @@
 
   web nota.ipynb      la abre como página web y la actualiza cada vez que guardas
                       (también .qmd y .tex; las presentaciones de Beamer salen como láminas)
-  web                 abre el sitio completo
-  publicar            pone el sitio en internet (también con el botón «Publicar» de la página)
+  web carpeta         hace un sitio con todas las notas de esa carpeta, aparte de los demás
+  web                 abre el sitio de la carpeta donde estás
+  publicar            lo pone en internet (también con el botón «Publicar» de la página)
   publicar nota       antes la agrega al sitio, si no estaba
 
   web vivas nota      vuelve interactivas sus gráficas de ROOT (ejecuta una copia del cuaderno)
   web quitar nota     la saca del sitio; tu archivo no se toca
-  web construir       solo genera las páginas en publico/
-  web limpiar         quita de publico/ lo que sobra de versiones anteriores
+  web construir       solo genera las páginas
+  web limpiar         quita lo que sobra de versiones anteriores
 """
 import argparse, os, re, subprocess, sys, threading, time
 from pathlib import Path
@@ -29,6 +30,29 @@ def fuera(texto):
     raise SystemExit(f"  {texto}")
 
 
+def situa(p=None):
+    """Elige el sitio: el de la carpeta de la nota, el de donde estás, o el de las notas sueltas (la carpeta del programa)."""
+    casa = p if p and p.is_dir() else p.parent if p else Path.cwd()
+    sitio.usa(sitio.proyecto(casa) or sitio.proyecto(Path.cwd()) or RAIZ)
+
+
+def funda(p: Path):
+    """Una carpeta sin sitio estrena el suyo: se le pone un notas.yml con todo lo que hay en ella."""
+    nombre = p.name.replace("-", " ").replace("_", " ").strip()
+    (p / "notas.yml").write_text(f'titulo: "{nombre[:1].upper() + nombre[1:]}"\nautor:\nlema:\n\nnotas:\n  - .      # todo lo que pongas en esta carpeta\n', encoding="utf-8")
+    sitio.usa(p); print(f"  Nuevo sitio en {p}. Su título y tu nombre se cambian en {p.name}/notas.yml")
+
+
+def ofrece():
+    """Sin decir cuál: si esta carpeta tiene notas pero no sitio, pregunta si se hace uno."""
+    aqui = Path.cwd()
+    if sitio.proyecto(aqui) or aqui == Path.home() or RAIZ in (aqui, *aqui.parents) or not sys.stdin.isatty():
+        return
+    n = len(sitio.notas_en(aqui))
+    if n and input(f"  ¿Hago un sitio con {'la nota' if n == 1 else f'las {n} notas'} de esta carpeta? [S/n] ").strip().lower() in ("", "s", "si", "sí", "y"):
+        funda(aqui)
+
+
 def encuentra(texto: str) -> Path:
     """El archivo que pidió: por ruta, sin extensión, o por el nombre de una nota que ya está."""
     p = Path(os.path.expanduser(texto))
@@ -46,13 +70,18 @@ def encuentra(texto: str) -> Path:
 def en_yml(p: Path) -> str:
     """La ruta como conviene escribirla en notas.yml: corta y que sirva en la otra computadora."""
     casa = Path.home()
-    if RAIZ.parent in p.parents:
-        return os.path.relpath(p, RAIZ)
+    if sitio.BASE.parent in p.parents:
+        return os.path.relpath(p, sitio.BASE)
     return f"~/{p.relative_to(casa)}" if casa in p.parents else str(p)
 
 
 def agrega(p: Path) -> bool:
-    """Añade la nota a notas.yml sin tocar lo demás (ni tus comentarios)."""
+    """Añade la nota a notas.yml sin tocar lo demás (ni tus comentarios). Una carpeta sin sitio estrena el suyo."""
+    situa(p)
+    if p.is_dir() and not sitio.proyecto(p):
+        if not sitio.notas_en(p):
+            fuera(f"En {p.name} no hay notas. Sirven: {', '.join(leer.TIPOS)}")
+        funda(p); return False
     if any(e["archivo"].resolve() == p or p in e["archivo"].resolve().parents for e in sitio.configuracion()["entradas"]):
         return False
     texto = sitio.CONF.read_text(encoding="utf-8") if sitio.CONF.exists() else "titulo: Apuntes\n\nnotas:\n"
@@ -74,11 +103,12 @@ def agrega(p: Path) -> bool:
 
 
 def quita(p: Path):
+    situa(p)
     lineas = sitio.CONF.read_text(encoding="utf-8").split("\n"); n = len(lineas)
     for i, l in enumerate(lineas):
         m = re.match(r"(\s*)- (?:archivo:\s*)?[\"']?([^\"'#]+?)[\"']?\s*(#.*)?$", l)
         if m:
-            q = Path(os.path.expanduser(m[2])); q = q if q.is_absolute() else RAIZ / q
+            q = Path(os.path.expanduser(m[2])); q = q if q.is_absolute() else sitio.BASE / q
             if Path(os.path.normpath(q)) == p or q.resolve() == p.resolve():
                 j = i + 1
                 while j < n and lineas[j].strip() and len(re.match(r"\s*", lineas[j])[0]) > len(m[1]):
@@ -135,7 +165,7 @@ def construye():
     t = time.time()
     notas, errores = sitio.construye(avisa=lambda e, n, x: print(f"  {'✗' if x else '✓'} {e['archivo'].name}" + (f": {x}" if x else "")
                                                                  + "".join(f"\n      ! {a}" for a in (n or {}).get("avisos", []))))
-    print(f"  {len(notas)} {'nota' if len(notas) == 1 else 'notas'} en publico/ ({time.time() - t:.1f} s)")
+    print(f"  {len(notas)} {'nota' if len(notas) == 1 else 'notas'} ({time.time() - t:.1f} s)")
     return errores
 
 
@@ -144,18 +174,20 @@ def publica(o):
     if not sitio.configuracion()["entradas"]:
         fuera("Tu sitio todavía no tiene notas. Agrega la primera y publícala: publicar tu_archivo.tex")
     d = publicar.datos()
-    f = publicar.conecta()
+    render = publicar.en_render(d) or o.render and not d.get("servicio")
+    f = publicar.conecta(render=render)
     if f:
         fuera(f)
     nombre, primera = None, not d.get("servicio")
     if primera:
         login = publicar._corre("gh", "api", "user", "--jq", ".login").stdout.strip()
-        sugerido = leer.slug(f"{sitio.configuracion()['titulo']} {login}")
+        sugerido = leer.slug(sitio.configuracion()["titulo"] + (f" {login}" if render else ""))
         nombre = d["nombre"] if d.get("repo") else leer.slug(
             o.nombre or ("" if o.si else input(f"\n  Es la primera vez. ¿Cómo se va a llamar tu sitio? [{sugerido}] ")) or sugerido)
         print("\n  Se va a crear:\n" + ("" if d.get("repo") else f"    un repositorio público en GitHub   github.com/{login}/{nombre}\n")
-              + f"    un sitio público en Render         https://{nombre}.onrender.com\n"
-              "    (si ese nombre ya está tomado, Render le agrega unas letras)\n")
+              + (f"    un sitio público en Render         https://{nombre}.onrender.com\n"
+                 "    (si ese nombre ya está tomado, Render le agrega unas letras)\n" if render else
+                 f"    una página pública                 https://{login.lower()}.github.io/{nombre}/\n"))
         print("  Con estas notas, sus imágenes y sus PDF:")
         for e in sitio.configuracion()["entradas"]:
             print(f"    {e['archivo'].name}")
@@ -163,7 +195,7 @@ def publica(o):
             fuera("No publiqué nada.")
     t = time.time()
     try:
-        url = publicar.publica(nombre, o.mensaje, avisa=lambda x: print(f"  {x}", flush=True), primera=primera)
+        url = publicar.publica(nombre, o.mensaje, avisa=lambda x: print(f"  {x}", flush=True), primera=primera, render=render)
     except publicar.Falta as e:
         fuera(str(e))
     except RuntimeError as e:
@@ -176,8 +208,8 @@ def publica(o):
 def limpia():
     s = sitio.sobrantes()
     if not s:
-        return print("  publico/ ya está limpio.")
-    print(f"  Sobran {len(s)} archivos ({sum(p.stat().st_size for p in s) / 1e6:.1f} MB) de versiones anteriores en publico/:")
+        return print("  Ya está limpio.")
+    print(f"  Sobran {len(s)} archivos ({sum(p.stat().st_size for p in s) / 1e6:.1f} MB) de versiones anteriores:")
     for p in s[:12]:
         print(f"    {p.relative_to(sitio.PUBLICO)}")
     if len(s) > 12:
@@ -192,12 +224,15 @@ def main():
     a = argparse.ArgumentParser(prog="web", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter, add_help=False)
     a.add_argument("que", nargs="*"); a.add_argument("-h", "--help", "--ayuda", action="store_true", dest="ayuda")
     a.add_argument("--puerto", type=int, default=4200); a.add_argument("--sin-navegador", action="store_true"); a.add_argument("--apaga-sola", action="store_true")
-    a.add_argument("--nombre"); a.add_argument("--mensaje"); a.add_argument("--si", action="store_true")
+    a.add_argument("--nombre"); a.add_argument("--mensaje"); a.add_argument("--si", action="store_true"); a.add_argument("--render", action="store_true")
     o = a.parse_args(); que = o.que
     # «publicar» es también una orden: vale aunque en esta carpeta haya algo que se llame así
     verbo = que[0] if que and que[0] in VERBOS and (que[0] == "publicar" or not Path(que[0]).exists()) else None
     if o.ayuda or verbo == "ayuda":
         return print(__doc__)
+    situa()
+    if not que or que == ["publicar"]:
+        ofrece()
     if verbo == "construir":
         return sys.exit(1 if construye() else 0)
     if verbo == "publicar":

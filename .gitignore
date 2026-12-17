@@ -3,6 +3,7 @@
 /publicacion.json
 /publico/
 /.obra/
+/.sitios/
 
 __pycache__/
 .DS_Store

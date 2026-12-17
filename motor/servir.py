@@ -62,13 +62,14 @@ class Vista:
             if a.suffix in (".tex", ".qmd", ".md"):          # sus imágenes, bibliografía y archivos incluidos
                 fs += [p for p in a.parent.glob("*") if p.suffix in leer.APOYO | {".png", ".jpg", ".jpeg", ".svg", ".pdf"} and p.stem != a.stem]
         for n in self.notas:
-            fs += [Path(p) for p in n["archivos"].values() if ".obra" not in p] + [Path(p) for p in (*n.get("insumos", {}), *n.get("apoyos", []))]
+            fs += [Path(p) for p in n["archivos"].values() if str(sitio.OBRA) not in p] + [Path(p) for p in (*n.get("insumos", {}), *n.get("apoyos", []))]
         fs += [p for p in (sitio.OBRA / n["slug"] / "lienzos" for n in self.notas)]
-        return {str(p): (p.stat().st_mtime_ns, p.stat().st_size) for p in fs if p.exists()}
+        hay = {str(p): tuple(q.name for q in sitio.notas_en(p)) for p in self.conf.get("carpetas", []) if p.is_dir()}      # notas que llegan o se van
+        return {**{str(p): (p.stat().st_mtime_ns, p.stat().st_size) for p in fs if p.exists()}, **hay}
 
     def _base(self):
         """Contra qué comparar: lo que guardaste mientras se rehacía cuenta como cambio nuevo. Lo demás, como quedó: un .qmd puede volver a escribir sus imágenes."""
-        tuyos = {str(sitio.CONF), *(str(e["archivo"]) for e in self.conf.get("entradas", [])), *(str(p) for n in self.notas if n["tipo"] == "tex" for p in (*n.get("insumos", {}), *n.get("apoyos", [])))}
+        tuyos = {str(sitio.CONF), *map(str, self.conf.get("carpetas", [])), *(str(e["archivo"]) for e in self.conf.get("entradas", [])), *(str(p) for n in self.notas if n["tipo"] == "tex" for p in (*n.get("insumos", {}), *n.get("apoyos", [])))}
         return {k: self.leido.get(k, v) if k in tuyos or k.startswith(str(componer.TEMA)) else v for k, v in self.vigilados().items()}
 
     def vigila(self):

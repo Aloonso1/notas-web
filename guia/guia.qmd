@@ -60,7 +60,7 @@ web quitar platica.tex
 
 # Juntar tus apuntes
 
-Haz una carpeta junto a `notas-web` y pon ahí tus notas, junto con las imágenes que usan:
+Haz una carpeta donde quieras y pon ahí tus notas, junto con las imágenes que usan:
 
 ```
 mis-apuntes/
@@ -71,14 +71,17 @@ mis-apuntes/
     └── montaje.png
 ```
 
-Después, en la terminal, entra al lugar donde están las dos carpetas y abre la tuya completa:
+Después, en la terminal, entra a tu carpeta y escribe `web`:
 
 ```bash
-web mis-apuntes
+cd mis-apuntes
+web
 ```
 
-Ya tienes un sitio, con una portada y una página por nota. Lo que agregues a la carpeta aparece solo. Para sacar una
-nota, muévela a otra carpeta.
+Te pregunta si quieres un sitio con esas notas; contesta que sí. Ya tienes una portada y una página por nota. Lo que
+agregues a la carpeta aparece solo. Para sacar una nota, muévela a otra carpeta.
+
+¿Otra materia? Haz otra carpeta y repite. Cada carpeta es un sitio aparte, con su propia dirección.
 
 ::: {.callout-note}
 De un cuaderno de Jupyter se toman los resultados que ya tiene guardados. Antes de abrirlo, ejecútalo completo y guárdalo.
@@ -86,8 +89,7 @@ De un cuaderno de Jupyter se toman los resultados que ya tiene guardados. Antes 
 
 # Ponerle tu nombre
 
-La configuración está en el archivo `notas.yml`, dentro de la carpeta `notas-web`. Ábrelo y cambia las tres primeras
-líneas. La lista de abajo la escribió `web`:
+La configuración está en `notas.yml`, un archivo que `web` dejó en tu carpeta. Ábrelo y cambia las tres primeras líneas:
 
 ```yaml
 titulo: Apuntes de Física
@@ -95,7 +97,7 @@ autor: Ana Muestra
 lema: Notas, tareas y presentaciones
 
 notas:
-  - ../mis-apuntes
+  - .      # todo lo que pongas en esta carpeta
 ```
 
 Con eso basta. Los dos puntos y los espacios del principio importan; si algo queda mal escrito, `web` te dice en qué
@@ -187,9 +189,7 @@ La página se abre a un lado y cambia cada vez que guardas. Al cerrar esa pesta�
 
 # Publicarla
 
-Necesitas una cuenta en [GitHub](https://github.com), que guarda las páginas, y otra en [Render](https://render.com), que
-las muestra. También hay que instalar la [orden de Render](https://render.com/docs/cli). Es gratis, aunque a algunas
-cuentas Render les pide verificar una tarjeta.
+Solo necesitas una cuenta gratis en [GitHub](https://github.com). Dentro de tu carpeta, escribe:
 
 ```bash
 publicar
@@ -197,11 +197,11 @@ publicar
 
 La primera vez te lleva paso a paso:
 
-1. Abre GitHub y Render en tu navegador para que autorices.
+1. Abre GitHub en tu navegador para que autorices.
 2. Te pregunta cómo se va a llamar tu sitio.
 3. Te enseña la lista de notas y espera a que escribas **s**.
 
-Al final te da la dirección, algo como `https://apuntes-ana.onrender.com`. Ese es el enlace que le mandas a tu profesor.
+Al final te da la dirección, algo como `https://ana.github.io/mis-apuntes`. Ese es el enlace que le mandas a tu profesor.
 Cuando cambies algo, vuelve a escribir `publicar`; la dirección es la misma.
 
 ::: {.callout-warning}

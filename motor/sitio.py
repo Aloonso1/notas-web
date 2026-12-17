@@ -7,7 +7,21 @@ import yaml
 import componer, leer
 
 RAIZ = componer.RAIZ
-OBRA, PUBLICO, CONF = RAIZ / ".obra", RAIZ / "publico", RAIZ / "notas.yml"
+# el sitio con el que se trabaja: el de las notas sueltas vive aquí; el de una carpeta, en esa carpeta (ver usa)
+BASE, OBRA, PUBLICO, CONF, DATOS = RAIZ, RAIZ / ".obra", RAIZ / "publico", RAIZ / "notas.yml", RAIZ / "publicacion.json"
+
+
+def usa(carpeta: Path):
+    """Trabaja con el sitio de esa carpeta. En ella solo quedan notas.yml y publicacion.json; lo demás se guarda aquí, en .sitios/."""
+    global BASE, OBRA, PUBLICO, CONF, DATOS
+    c = carpeta.resolve(); BASE, CONF, DATOS = c, c / "notas.yml", c / "publicacion.json"
+    g = RAIZ if c == RAIZ else RAIZ / ".sitios" / f"{leer.slug(c.name)}-{hashlib.sha1(str(c).encode()).hexdigest()[:6]}"
+    OBRA, PUBLICO = g / ".obra", g / "publico"
+
+
+def proyecto(desde: Path):
+    """La carpeta con notas.yml más cercana hacia arriba; None si no hay."""
+    return next((c for c in (desde, *desde.parents) if (c / "notas.yml").is_file()), None)
 
 
 def es_nota(p: Path) -> bool:
@@ -15,18 +29,23 @@ def es_nota(p: Path) -> bool:
     return p.suffix != ".tex" or not any(p.with_suffix(s).exists() for s in (".ipynb", ".qmd")) and "\\documentclass" in p.read_text(encoding="utf-8", errors="replace")
 
 
+def notas_en(p: Path) -> list:
+    return [q for q in sorted(p.iterdir()) if q.is_file() and q.suffix in leer.TIPOS and not q.name.startswith((".", "_")) and es_nota(q)]
+
+
 def configuracion() -> dict:
     c = yaml.safe_load(CONF.read_text(encoding="utf-8")) or {} if CONF.exists() else {}
-    c.setdefault("titulo", "Apuntes"); c.setdefault("autor", ""); c.setdefault("lema", "")
-    if not c.get("url") and (RAIZ / "publicacion.json").exists():
-        c["url"] = json.loads((RAIZ / "publicacion.json").read_text(encoding="utf-8")).get("url")
-    entradas = []
+    for k, v in (("titulo", "Apuntes"), ("autor", ""), ("lema", "")):
+        c[k] = str(c.get(k) or v)                           # «autor:» sin nada cuenta como vacío
+    if not c.get("url") and DATOS.exists():
+        c["url"] = json.loads(DATOS.read_text(encoding="utf-8")).get("url")
+    entradas, c["carpetas"] = [], []
     for e in c.get("notas") or []:
         e = {"archivo": e} if isinstance(e, str) else dict(e)
         p = Path(os.path.expanduser(str(e.get("archivo", ""))))
-        p = p if p.is_absolute() else (RAIZ / p)
+        p = p if p.is_absolute() else (BASE / p)
         if p.is_dir():
-            entradas += [{**e, "archivo": q} for q in sorted(p.iterdir()) if q.suffix in leer.TIPOS and not q.name.startswith((".", "_")) and es_nota(q)]
+            c["carpetas"].append(p); entradas += [{**e, "archivo": q} for q in notas_en(p)]
         else:
             entradas.append({**e, "archivo": p})
     vistos, c["entradas"] = set(), []
@@ -106,7 +125,7 @@ def construye(sitio=None, avisa=lambda *_: None):
     v = componer.version(); quedan = set(); componer.tarjetas(notas, sitio, OBRA)
     def pon(ruta, texto):
         escribe(PUBLICO / ruta, texto); quedan.add(PUBLICO / ruta)
-    general = {k: x for k, x in sitio.items() if k not in ("entradas", "notas")}
+    general = {k: x for k, x in sitio.items() if k not in ("entradas", "notas", "carpetas")}
     for i, n in enumerate(notas):
         d = n["slug"]; antes, despues = notas[i - 1] if i else None, notas[i + 1] if i + 1 < len(notas) else None
         clave = ({k: sorted(x) if isinstance(x, set) else x for k, x in n.items() if k != "tardo"}, general, v, [x and (x["slug"], x["titulo"]) for x in (antes, despues)])
@@ -137,7 +156,7 @@ def sobrantes() -> list:
         return []
     quedan = set(json.loads(lista.read_text(encoding="utf-8")))
     return sorted(p for p in PUBLICO.rglob("*") if p.is_file() and p.relative_to(PUBLICO).parts[0] != ".git"
-                  and str(p.relative_to(PUBLICO)) not in quedan | {"version.json"})
+                  and str(p.relative_to(PUBLICO)) not in quedan | {"version.json", ".nojekyll"})
 
 
 if __name__ == "__main__":

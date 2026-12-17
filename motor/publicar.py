@@ -1,15 +1,13 @@
 """Publicar: pone en internet lo que ves en la vista local.
 
-GitHub guarda las páginas ya hechas y Render las sirve. Solo sube la carpeta publico/: ni tus
-cuadernos, ni tus .tex, ni este programa. Las contraseñas no pasan por aquí; cada servicio guarda
-su sesión (gh auth login, render login).
+GitHub guarda las páginas ya hechas y las sirve con GitHub Pages; con --render, las sirve Render.
+Solo sube la carpeta publico/: ni tus cuadernos, ni tus .tex, ni este programa. Las contraseñas no
+pasan por aquí; cada servicio guarda su sesión (gh auth login, render login).
 """
 import hashlib, json, os, re, shutil, subprocess, sys, time, urllib.request
 
 import sitio
 
-PUBLICO = sitio.PUBLICO
-DATOS = sitio.RAIZ / "publicacion.json"       # qué repositorio y qué servicio usa este sitio
 CREDENCIAL = ("-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential")
 
 
@@ -26,26 +24,34 @@ def _corre(*orden, cwd=None, entrada=None, limite=300, revisa=True):
 
 
 def git(*a, **k):
-    return _corre("git", *a, cwd=PUBLICO, **k).stdout.strip()
+    return _corre("git", *a, cwd=sitio.PUBLICO, **k).stdout.strip()
 
 
 def datos() -> dict:
-    return json.loads(DATOS.read_text(encoding="utf-8")) if DATOS.exists() else {}
+    return json.loads(sitio.DATOS.read_text(encoding="utf-8")) if sitio.DATOS.exists() else {}
 
 
 def _guarda(**nuevo):
     d = {**datos(), **nuevo}
-    DATOS.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    sitio.DATOS.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return d
 
 
-def falta():
+def en_render(d=None) -> bool:
+    """¿Este sitio lo sirve Render? Los demás, GitHub Pages."""
+    d = datos() if d is None else d
+    return d.get("donde") == "render" or str(d.get("servicio", "")).startswith("srv-")
+
+
+def falta(render=False):
     """Lo primero que falte por conectar: (qué es, orden que lo arregla o None). None si está todo."""
     instala = lambda que, sitio: f"Falta el programa de {que}. Instálalo: " + (f"brew install {sitio[0]}" if sys.platform == "darwin" else sitio[1])
     if not shutil.which("gh"):
         return "Falta el programa de GitHub. Corre ./instalar en la carpeta de este programa: lo agrega.", None
     if _corre("gh", "auth", "status", revisa=False).returncode:
         return "Falta conectar GitHub.", ("gh", "auth", "login", "--web", "--hostname", "github.com", "--git-protocol", "https")
+    if not render:
+        return None
     if not shutil.which("render"):
         return instala("Render", ("render", "https://render.com/docs/cli")), None
     r = _corre("render", "workspace", "current", "-o", "json", "--confirm", revisa=False)
@@ -59,11 +65,11 @@ def falta():
     return "Falta conectar Render.", ("render", "login")
 
 
-def conecta(dice=print) -> str:
+def conecta(dice=print, render=False) -> str:
     """Desde la terminal, conecta lo que falte: cada servicio abre su propia página. Devuelve lo que no se pudo, o «»."""
     antes = None
     while True:
-        f = falta()
+        f = falta(render)
         if not f:
             return ""
         que, orden = f
@@ -111,20 +117,23 @@ def prepara_archivos() -> tuple:
     lista = json.loads((sitio.OBRA / "sitio.json").read_text(encoding="utf-8"))
     h = hashlib.sha1()
     for f in lista:
-        h.update(f.encode()); h.update((PUBLICO / f).read_bytes())
+        h.update(f.encode()); h.update((sitio.PUBLICO / f).read_bytes())
     version = h.hexdigest()[:12]
-    sitio.escribe(PUBLICO / "version.json", json.dumps({"version": version}) + "\n")
-    return lista + ["version.json"], version
+    sitio.escribe(sitio.PUBLICO / "version.json", json.dumps({"version": version}) + "\n")
+    if en_render():
+        return lista + ["version.json"], version
+    sitio.escribe(sitio.PUBLICO / ".nojekyll", "")           # que GitHub Pages sirva los archivos tal cual
+    return lista + ["version.json", ".nojekyll"], version
 
 
 def apunta(repo):
     """Deja publico/ ligado a ese repositorio y parado sobre lo último que se publicó, aunque haya sido desde otra computadora."""
-    if not (PUBLICO / ".git").exists():
-        PUBLICO.mkdir(parents=True, exist_ok=True)          # recién instalado: todavía no se ha abierto nada con «web»
+    if not (sitio.PUBLICO / ".git").exists():
+        sitio.PUBLICO.mkdir(parents=True, exist_ok=True)          # recién instalado: todavía no se ha abierto nada con «web»
         git("init", "-q", "-b", "main")
     if not repo:
         return
-    lee = lambda *a: _corre("git", *a, cwd=PUBLICO, revisa=False)
+    lee = lambda *a: _corre("git", *a, cwd=sitio.PUBLICO, revisa=False)
     antes = lee("config", "remote.origin.url").stdout.strip()
     if antes != f"{repo}.git":
         git("remote", "set-url" if antes else "add", "origin", f"{repo}.git")
@@ -139,7 +148,7 @@ def guarda_version(lista, autor, correo, mensaje) -> bool:
     git("read-tree", "--empty")
     git("--literal-pathspecs", "add", "-f", "--pathspec-from-file=-", "--pathspec-file-nul", entrada="\0".join(lista))
     arbol = git("write-tree")
-    if _corre("git", "rev-parse", "-q", "--verify", "HEAD^{tree}", cwd=PUBLICO, revisa=False).stdout.strip() == arbol:
+    if _corre("git", "rev-parse", "-q", "--verify", "HEAD^{tree}", cwd=sitio.PUBLICO, revisa=False).stdout.strip() == arbol:
         return False
     git("-c", f"user.name={autor}", "-c", f"user.email={correo}", "commit", "-q", "-m", mensaje)
     return True
@@ -159,20 +168,34 @@ def despliega(servicio, commit):
         _corre(*orden, limite=900)                          # sin decir cuál: toma el último
 
 
-def publica(nombre=None, mensaje=None, avisa=print, primera=False) -> str:
+def pages(repo) -> str:
+    """Enciende GitHub Pages en ese repositorio, si no lo estaba. Devuelve la dirección."""
+    r = _corre("gh", "api", f"repos/{repo}/pages", revisa=False)
+    if r.returncode:
+        r = _corre("gh", "api", "-X", "POST", f"repos/{repo}/pages", "-f", "build_type=legacy", "-f", "source[branch]=main", "-f", "source[path]=/", revisa=False)
+    if r.returncode:
+        dijo = " ".join((r.stderr or r.stdout).split())[:300]
+        raise Falta(f"GitHub no encendió la página: {dijo or 'sin detalle'}\n"
+                    f"  También se puede a mano: https://github.com/{repo}/settings/pages, Branch: main, Save. Después vuelve a escribir publicar.")
+    return json.loads(r.stdout)["html_url"].rstrip("/")
+
+
+def publica(nombre=None, mensaje=None, avisa=print, primera=False, render=False) -> str:
     """Construye, sube y espera a que la versión nueva esté en línea. Devuelve la dirección."""
     d = datos()
     if not d.get("servicio") and not primera:
-        raise Falta("La primera vez se publica desde la terminal: escribe publicar")
-    f = falta()
+        raise Falta("La primera vez se publica desde la terminal: " + ("" if sitio.BASE == sitio.RAIZ else f"entra a la carpeta {sitio.BASE.name} y ") + "escribe publicar")
+    render = en_render(d) or render and not d.get("servicio")
+    f = falta(render)
     if f:
         raise Falta(f[0] + (" En la terminal escribe: publicar" if f[1] else ""))
     nombre = d["nombre"] if d.get("repo") else nombre or d.get("nombre")
     yo = json.loads(_corre("gh", "api", "user").stdout); login = yo["login"]
+    esperada = f"https://{nombre}.onrender.com" if render else f"https://{login.lower()}.github.io/{nombre}"
 
     def prepara():
         # las páginas llevan escrita su propia dirección: sin ella, WhatsApp no muestra la imagen
-        conf = sitio.configuracion(); conf["url"] = conf.get("url") or f"https://{nombre}.onrender.com"
+        conf = sitio.configuracion(); conf["url"] = conf.get("url") or esperada
         notas, errores = sitio.construye(conf)
         if errores:
             raise Falta(f"No publiqué: {errores[0][0]['archivo'].name} tiene un problema. {errores[0][1]}")
@@ -187,6 +210,8 @@ def publica(nombre=None, mensaje=None, avisa=print, primera=False) -> str:
         git(*CREDENCIAL, "push", "-q", "-u", "origin", "main")
         return git("rev-parse", "HEAD")
 
+    if render and not d:
+        d = _guarda(donde="render")
     avisa("Revisando las páginas…")
     apunta(d.get("repo")); escrita, version = prepara()
     if not d.get("repo"):
@@ -200,7 +225,14 @@ def publica(nombre=None, mensaje=None, avisa=print, primera=False) -> str:
         d = _guarda(nombre=nombre, repo=f"https://github.com/{login}/{nombre}"); apunta(d["repo"])
     avisa("Subiendo las páginas a GitHub…")
     commit, nuevo = sube(), False
-    if not d.get("servicio"):
+    if not render:
+        if not d.get("servicio"):
+            avisa("Encendiendo la página en GitHub…")
+            d = _guarda(servicio="github", url=pages(d["repo"].removeprefix("https://github.com/")))
+            if escrita == esperada != d["url"]:             # p. ej. si tu cuenta usa un dominio propio
+                escrita, version = prepara(); commit = sube()
+        avisa("GitHub está poniendo la versión nueva en línea; puede tardar un par de minutos…")
+    elif not d.get("servicio"):
         avisa("Creando el sitio en Render…")
         servicio, url = _sitio_en_render(_corre("render", "services", "-o", "json", "--confirm", revisa=False).stdout, d["repo"])
         if not servicio:                                    # si una vez anterior se quedó a medias, se aprovecha el que ya está
@@ -226,7 +258,9 @@ def publica(nombre=None, mensaje=None, avisa=print, primera=False) -> str:
     for k in range(180):
         if en_linea(d["url"], version):
             return d["url"]
+        if not render and k == 90:                          # a veces GitHub se salta una: se la volvemos a pedir
+            _corre("gh", "api", "-X", "POST", f"repos/{d['repo'].removeprefix('https://github.com/')}/pages/builds", revisa=False)
         if nuevo and k == 60:                               # dos minutos sin aparecer: se lo pedimos nosotros
             despliega(d["servicio"], commit)
         time.sleep(2)
-    raise RuntimeError(f"Las páginas ya se subieron, pero {d['url']} todavía no las muestra. Ve el avance en https://dashboard.render.com")
+    raise RuntimeError(f"Las páginas ya se subieron, pero {d['url']} todavía no las muestra. Ve el avance en {'https://dashboard.render.com' if render else d['repo'] + '/actions'}")
