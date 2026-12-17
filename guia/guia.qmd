@@ -31,15 +31,22 @@ Tus archivos no cambian, y tus PDF los sigues haciendo como siempre.
 
 # Instalar
 
-Necesitas Linux o Mac, [git](https://git-scm.com) y [conda](https://conda-forge.org/download/). Está probado en
-Linux. En Mac todavía no, y en Windows haría falta WSL, que tampoco está probado.
+Necesitas [git](https://git-scm.com) y [conda](https://conda-forge.org/download/). Sirve en Linux, Mac y Windows.
 
-Abre una terminal y escribe:
+En Linux o Mac, abre una terminal y escribe:
 
 ```bash
 git clone https://github.com/Aloonso1/notas-web
 cd notas-web
 ./instalar
+```
+
+En Windows, abre PowerShell y escribe:
+
+```powershell
+git clone https://github.com/Aloonso1/notas-web
+cd notas-web
+.\instalar.cmd
 ```
 
 La primera vez descarga bastante: Python, Quarto y Jupyter. Si usas VS Code, al final te ofrece poner un botón
@@ -200,20 +207,22 @@ La primera vez te lleva paso a paso:
 1. Abre GitHub en tu navegador para que autorices.
 2. Te pregunta cómo se va a llamar tu sitio.
 3. Te enseña la lista de notas y espera a que escribas **s**.
+4. Te ofrece guardar también tus originales en un repositorio privado. Di que sí: si tu computadora se descompone, ahí
+   siguen.
 
 Al final te da la dirección, algo como `https://ana.github.io/mis-apuntes`. Ese es el enlace que le mandas a tu profesor.
 Cuando cambies algo, vuelve a escribir `publicar`; la dirección es la misma.
 
 ::: {.callout-warning}
-Todo lo que publicas es público: las páginas, el código que se ve en ellas, las imágenes y los PDF. Los archivos
-originales no se suben, así que **publicar no es un respaldo**: guarda una copia de tu carpeta en otro lado.
+Todo lo que publicas es público: las páginas, el código que se ve en ellas, las imágenes y los PDF. Tus archivos
+originales solo se suben si aceptaste el respaldo, y ese repositorio nada más lo ves tú.
 :::
 
 # Si algo no sale
 
 | Qué pasa | Qué hacer |
 |---|---|
-| La terminal no encuentra `web` | Abre otra terminal. Si sigue igual, corre otra vez `./instalar` |
+| La terminal no encuentra `web` | Abre otra terminal. Si sigue igual, corre otra vez el instalador |
 | Falta una imagen | Ponla en la carpeta, en el mismo lugar que dice tu nota |
 | Un cuaderno sale sin resultados | Ejecútalo completo, guárdalo y vuelve a verlo |
 | La esquina de la página dice que algo del `.tex` no llegó | Esa instrucción de LaTeX no se entiende; prueba con una más común |

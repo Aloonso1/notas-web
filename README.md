@@ -16,12 +16,12 @@ Tus archivos no cambian, y tus PDF los sigues haciendo como siempre.
 
 ## Instalarlo
 
-En Linux o en Mac, con [conda](https://conda-forge.org/download/) instalado:
+En Linux, Mac o Windows, con [conda](https://conda-forge.org/download/) instalado:
 
 ```bash
 git clone https://github.com/Aloonso1/notas-web
 cd notas-web
-./instalar
+./instalar            # en Windows: .\instalar.cmd
 ```
 
 Abre otra terminal, entra a la carpeta y prueba con un ejemplo: `web ejemplos/platica.tex`. Los ejemplos entran a tu
@@ -31,8 +31,8 @@ sitio como cualquier nota; para sacarlos: `web quitar platica.tex`.
 - **Si tus `.tex` traen dibujos de TikZ:** hace falta un LaTeX. Si no tienes uno: `conda activate apuntes` y luego
   `quarto install tinytex`. A ese LaTeX se le agregan solos los paquetes que falten.
 
-Está probado en Linux. En Mac todavía no, aunque usa los mismos programas. En Windows haría falta WSL, y tampoco está
-probado.
+Cada cambio se instala y se prueba desde cero en Linux, Mac y Windows. En Windows no están las gráficas interactivas de
+ROOT: ROOT no se instala ahí con conda. Si las necesitas, usa WSL.
 
 ## Usarlo
 
@@ -96,8 +96,11 @@ Si algo se interrumpe a la mitad, vuelve a escribirlo: sigue donde se quedó.
 ¿Prefieres [Render](https://render.com)? La primera vez escribe `publicar --render`. Hace falta una cuenta ahí y la
 [orden de Render](https://render.com/docs/cli); la dirección es `https://el-nombre.onrender.com`.
 
-Se sube solo la carpeta `publico/`: las páginas (con el código que se ve en ellas), sus imágenes y tus PDF. Los cuadernos
-y los `.tex` no salen de tu computadora, y las contraseñas no pasan por este programa.
+Al sitio se sube solo la carpeta `publico/`: las páginas (con el código que se ve en ellas), sus imágenes y tus PDF. Las
+contraseñas no pasan por este programa.
+
+**Respaldo.** Si el sitio es una carpeta, la primera vez te ofrece guardar también los originales (cuadernos, `.qmd`,
+`.tex`) en un repositorio **privado** de tu GitHub. Si aceptas, se actualiza cada vez que publicas.
 
 ## Tu lista de notas: `notas.yml`
 
