@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deja listas las órdenes web y melate. Se puede correr las veces que quieras: solo agrega lo que falte.
+# Deja listas las órdenes web y publicar. Se puede correr las veces que quieras: solo agrega lo que falte.
 #
 #   ./instalar              lo normal
 #   ./instalar --con-root   además instala ROOT, para hacer gráficas con ROOT
@@ -51,10 +51,10 @@ fi
 
 # 3. las órdenes, para usarlas desde cualquier carpeta
 mkdir -p ~/.local/bin
-for n in web melate; do
+for n in web publicar; do
   d=~/.local/bin/$n
   if [ -e "$d" ] && { [ ! -h "$d" ] || [ ! -f "$(dirname "$(readlink "$d")")/web.py" ]; }; then
-    echo; echo "  Ya tienes otro programa llamado $n en ~/.local/bin y no lo toco. Usa $aqui/web en su lugar."
+    echo; echo "  Ya tienes otro programa llamado $n en ~/.local/bin y no lo toco. En su lugar usa: $aqui/web$([ $n = publicar ] && echo " publicar")"
   else
     ln -sf "$aqui/web" "$d"
   fi
@@ -63,8 +63,17 @@ case ":$PATH:" in
   *":$HOME/.local/bin:"*) ;;
   *) linea='export PATH="$HOME/.local/bin:$PATH"'
      case "$SHELL" in */zsh) rc=~/.zshrc ;; *) rc=~/.bashrc; [ "$(uname)" = Darwin ] && rc=~/.bash_profile ;; esac
-     echo; echo "  Para que tu terminal encuentre web y melate, $rc necesita esta línea:"; echo "    $linea"
+     echo; echo "  Para que tu terminal encuentre las órdenes web y publicar, $rc necesita esta línea:"; echo "    $linea"
      if si "¿La agrego?"; then printf '\n%s\n' "$linea" >> "$rc"; fi ;;
 esac
+
+# 4. el botón «Web», si usas VS Code
+for c in "$(command -v code)" "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code" "$(command -v codium)"; do
+  [ -x "$c" ] || continue
+  if "$c" --list-extensions 2>/dev/null | grep -qx notas-web.notas-web || { echo; si "¿Pongo un botón «Web» en VS Code, para ver tu nota a un lado?"; }; then
+    "$conda" run -n apuntes python "$aqui/vscode/instala.py" "$c"
+  fi
+  break
+done
 
 echo; echo "  Listo. Abre otra terminal y prueba con un ejemplo:"; echo "    web $aqui/ejemplos/platica.tex"; echo

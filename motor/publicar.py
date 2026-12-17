@@ -1,4 +1,4 @@
-"""«Me late»: pone en internet lo que ves en la vista local.
+"""Publicar: pone en internet lo que ves en la vista local.
 
 GitHub guarda las páginas ya hechas y Render las sirve. Solo sube la carpeta publico/: ni tus
 cuadernos, ni tus .tex, ni este programa. Las contraseñas no pasan por aquí; cada servicio guarda
@@ -81,7 +81,7 @@ def conecta(dice=print) -> str:
         else:
             dice(f"\n  {que} Se abre tu navegador: autoriza ahí y regresa a esta terminal. Solo se hace una vez.\n")
         if subprocess.call(orden, env={**os.environ, "RENDER_CLI_DISABLE_ANALYTICS": "1"}):
-            return f"{que} No se completó. Cuando quieras, escribe melate otra vez."
+            return f"{que} No se completó. Cuando quieras, vuelve a escribir: publicar"
 
 
 def _dentro(x):
@@ -120,6 +120,7 @@ def prepara_archivos() -> tuple:
 def apunta(repo):
     """Deja publico/ ligado a ese repositorio y parado sobre lo último que se publicó, aunque haya sido desde otra computadora."""
     if not (PUBLICO / ".git").exists():
+        PUBLICO.mkdir(parents=True, exist_ok=True)          # recién instalado: todavía no se ha abierto nada con «web»
         git("init", "-q", "-b", "main")
     if not repo:
         return
@@ -162,10 +163,10 @@ def publica(nombre=None, mensaje=None, avisa=print, primera=False) -> str:
     """Construye, sube y espera a que la versión nueva esté en línea. Devuelve la dirección."""
     d = datos()
     if not d.get("servicio") and not primera:
-        raise Falta("La primera vez se publica desde la terminal: escribe melate")
+        raise Falta("La primera vez se publica desde la terminal: escribe publicar")
     f = falta()
     if f:
-        raise Falta(f[0] + (" En la terminal escribe: melate" if f[1] else ""))
+        raise Falta(f[0] + (" En la terminal escribe: publicar" if f[1] else ""))
     nombre = d["nombre"] if d.get("repo") else nombre or d.get("nombre")
     yo = json.loads(_corre("gh", "api", "user").stdout); login = yo["login"]
 
@@ -192,7 +193,7 @@ def publica(nombre=None, mensaje=None, avisa=print, primera=False) -> str:
         avisa(f"Creando github.com/{login}/{nombre}…")
         v = _corre("gh", "repo", "view", f"{login}/{nombre}", "--json", "isEmpty,url", revisa=False)
         if v.returncode == 0 and not json.loads(v.stdout)["isEmpty"]:
-            raise Falta(f"Ya tienes un repositorio llamado {nombre}. Elige otro nombre: melate --nombre otro-nombre\n"
+            raise Falta(f"Ya tienes un repositorio llamado {nombre}. Elige otro nombre: publicar --nombre otro-nombre\n"
                         "  (Si es este mismo sitio, publicado desde otra computadora, copia de allá el archivo publicacion.json)")
         if v.returncode:
             _corre("gh", "repo", "create", f"{login}/{nombre}", "--public", "--description", sitio.configuracion()["titulo"])
@@ -209,11 +210,11 @@ def publica(nombre=None, mensaje=None, avisa=print, primera=False) -> str:
             dijo = " ".join((r.stderr or r.stdout).split())[:300]
             if not servicio and re.search(r"payment|credit card|billing|\bcard\b", dijo, re.I):
                 raise Falta("Render pide verificar tu cuenta con una tarjeta antes de crear el sitio (los sitios estáticos son gratis).\n"
-                            "  Se hace en https://dashboard.render.com/billing. Después escribe melate otra vez: sigue donde se quedó.")
+                            "  Se hace en https://dashboard.render.com/billing. Después vuelve a escribir publicar: sigue donde se quedó.")
             if not servicio:
                 raise Falta(f"Render no creó el sitio: {dijo or 'sin detalle'}\n"
                             f"  También se puede a mano: https://dashboard.render.com, New, Static Site, Public Git Repository, y pega {d['repo']}\n"
-                            "  (Build Command: true; Publish Directory: un punto). Después escribe melate otra vez: lo encuentra solo.")
+                            "  (Build Command: true; Publish Directory: un punto). Después vuelve a escribir publicar: lo encuentra solo.")
         d = _guarda(servicio=servicio, url=(url or f"https://{d['nombre']}.onrender.com").rstrip("/")); nuevo = True
         avisa("Render está poniendo el sitio en línea…")
         if escrita == f"https://{d['nombre']}.onrender.com" != d["url"]:

@@ -34,7 +34,7 @@ class Vista:
                 self.conf = sitio.configuracion(); self.leido = self.vigilados()
                 self.notas, self.errores = sitio.construye(self.conf)
             except Exception as e:                          # p. ej. notas.yml a medio escribir
-                t = f"No pude leer notas.yml: {str(e).splitlines()[0]}" if "yaml" in type(e).__module__ else f"{type(e).__name__}: {e}"
+                t = sitio.mal_escrito(e) if "yaml" in type(e).__module__ else f"{type(e).__name__}: {e}"
                 self.dice(f"  ✗ {t}"); self.manda("falta", {"dice": t}); return
             cambio = [s for s, m in self._marcas().items() if antes.get(s) != m]
         for e, x in self.errores:
@@ -185,8 +185,8 @@ def atiende(vista: Vista):
             cuerpo, tipo = p.read_bytes(), mimetypes.guess_type(p.name)[0] or "application/octet-stream"
             if p.suffix == ".html":
                 n = next((n for n in vista.notas if n["slug"] == p.parent.name), None)
-                datos = {"ficha": vista.ficha, "pagina": n["slug"] if n else "portada", "fijas": fijas(n) if n else 0}
-                extra = f'<script type="application/json" id="local">{json.dumps(datos)}</script><script type="module" src="/_local/local.js"></script></body>'
+                datos = {"ficha": vista.ficha, "pagina": n["slug"] if n else "portada", "fijas": fijas(n) if n else 0, "avisos": n["avisos"] if n else []}
+                extra = f'<script type="application/json" id="local">{json.dumps(datos).replace("</", "<\\/")}</script><script type="module" src="/_local/local.js"></script></body>'
                 cuerpo = cuerpo.replace(b"</body>", extra.encode(), 1); tipo = "text/html; charset=utf-8"
             elif tipo.startswith("text/") or tipo.endswith(("json", "svg+xml")):
                 tipo += "; charset=utf-8"
@@ -228,6 +228,16 @@ def atiende(vista: Vista):
             finally:
                 vista.paginas.remove(q)
     return Manejador
+
+
+def apaga_sola(vista: Vista, servidor, minutos=5):
+    """El botón de VS Code no usa terminal que cerrar: la vista se apaga cuando ya nadie tiene abierta la página."""
+    t = time.monotonic()
+    while time.monotonic() - t < 60 * minutos:
+        time.sleep(2)
+        if vista.paginas or vista.ocupada:
+            t = time.monotonic()
+    servidor.shutdown()
 
 
 def abre_servidor(vista: Vista, puerto: int):

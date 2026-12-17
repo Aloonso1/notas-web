@@ -1,0 +1,224 @@
+---
+title: "De tus apuntes a una página web"
+subtitle: "Guía para estudiantes de física, matemáticas y computación"
+author: "Luis Alonso Hernández"
+date: 2026-12-17
+lang: es
+abstract: |
+  Tienes apuntes en Jupyter, en LaTeX o en Quarto, regados en varias carpetas. Aquí los juntas en una
+  sola, los ves como página web y le mandas a tu profesor un enlace. Esta guía está hecha con el mismo
+  programa que enseña: es un archivo de Quarto.
+format:
+  pdf:
+    toc: true
+    number-sections: true
+    colorlinks: true
+jupyter: python3
+---
+
+# Qué vas a lograr
+
+Vas a tener una carpeta con tus notas y una dirección en internet donde se leen. Sirven estos archivos:
+
+| Si escribes en | Tu archivo termina en | Sale como |
+|---|---|---|
+| Jupyter | `.ipynb` | una nota, con tu código plegado |
+| Quarto | `.qmd` | una nota |
+| LaTeX | `.tex` | una nota, con sus teoremas y ecuaciones numeradas |
+| Beamer | `.tex` | una presentación lista para exponer |
+
+Tus archivos no cambian, y tus PDF los sigues haciendo como siempre.
+
+# Instalar
+
+Necesitas Linux o Mac, [git](https://git-scm.com) y [conda](https://conda-forge.org/download/). Está probado en
+Linux. En Mac todavía no, y en Windows haría falta WSL, que tampoco está probado.
+
+Abre una terminal y escribe:
+
+```bash
+git clone https://github.com/Aloonso1/notas-web
+cd notas-web
+./instalar
+```
+
+La primera vez descarga bastante: Python, Quarto y Jupyter. Si usas VS Code, al final te ofrece poner un botón
+**Web**; contesta que sí. Cuando termine, abre otra terminal.
+
+Para comprobar que quedó, abre el ejemplo desde la carpeta `notas-web`:
+
+```bash
+web ejemplos/platica.tex
+```
+
+Se abre una presentación en tu navegador. Para cerrarla, presiona **Ctrl+C** en la terminal. Como todo lo que abres con
+`web` se agrega a tu sitio, saca el ejemplo:
+
+```bash
+web quitar platica.tex
+```
+
+# Juntar tus apuntes
+
+Haz una carpeta junto a `notas-web` y pon ahí tus notas, junto con las imágenes que usan:
+
+```
+mis-apuntes/
+├── tarea1.qmd
+├── tarea2.tex
+├── practica.ipynb
+└── figuras/
+    └── montaje.png
+```
+
+Después, en la terminal, entra al lugar donde están las dos carpetas y abre la tuya completa:
+
+```bash
+web mis-apuntes
+```
+
+Ya tienes un sitio, con una portada y una página por nota. Lo que agregues a la carpeta aparece solo. Para sacar una
+nota, muévela a otra carpeta.
+
+::: {.callout-note}
+De un cuaderno de Jupyter se toman los resultados que ya tiene guardados. Antes de abrirlo, ejecútalo completo y guárdalo.
+:::
+
+# Ponerle tu nombre
+
+La configuración está en el archivo `notas.yml`, dentro de la carpeta `notas-web`. Ábrelo y cambia las tres primeras
+líneas. La lista de abajo la escribió `web`:
+
+```yaml
+titulo: Apuntes de Física
+autor: Ana Muestra
+lema: Notas, tareas y presentaciones
+
+notas:
+  - ../mis-apuntes
+```
+
+Con eso basta. Los dos puntos y los espacios del principio importan; si algo queda mal escrito, `web` te dice en qué
+línea.
+
+# Escribir en Quarto
+
+Si ya tienes tus apuntes en Jupyter o LaTeX, puedes saltarte esta parte. Quarto conviene cuando quieres escribir texto,
+fórmulas y código en un solo archivo, sin tanta instrucción de LaTeX. Del mismo archivo salen la página y el PDF.
+
+Guarda esto como `tarea1.qmd`:
+
+````markdown
+---
+title: "Tarea 1: el caminante aleatorio"
+author: "Ana Muestra"
+date: 2026-12-17
+lang: es
+format:
+  pdf:
+    toc: true
+    number-sections: true
+jupyter: python3
+---
+
+# Qué se pide
+
+Un caminante da $n$ pasos de tamaño uno. Su varianza es
+
+$$
+\langle x_n^2 \rangle = n.
+$$ {#eq-varianza}
+
+# Comprobación
+
+La @eq-varianza dice que con 100 pasos debe salir 100.
+
+```{{python}}
+import numpy as np
+
+azar = np.random.default_rng(1)
+pasos = azar.choice([-1, 1], size=(20000, 100))
+print(f"varianza: {pasos.sum(axis=1).var():.1f}")
+```
+````
+
+Lo que va entre las dos líneas `---` son los datos de la nota. Debajo escribes normal:
+
+- `#` empieza una sección y `##` una subsección.
+- Las fórmulas van entre `$`, o entre `$$` si van en su propio renglón, igual que en LaTeX.
+- `{#eq-varianza}` le pone nombre a la ecuación y `@eq-varianza` la cita.
+- El bloque de Python se ejecuta, y su resultado aparece debajo.
+
+Así se ve en la página. Un caminante da $n$ pasos de tamaño uno, y su varianza es
+
+$$
+\langle x_n^2 \rangle = n.
+$$ {#eq-varianza}
+
+La @eq-varianza dice que con 100 pasos debe salir 100:
+
+```{python}
+import numpy as np
+
+azar = np.random.default_rng(1)
+pasos = azar.choice([-1, 1], size=(20000, 100))
+print(f"varianza: {pasos.sum(axis=1).var():.1f}")
+```
+
+Para el PDF hace falta un LaTeX. Si no tienes uno, instálalo una sola vez y después pide el PDF:
+
+```bash
+conda activate apuntes
+quarto install tinytex
+quarto render tarea1.qmd --to pdf
+```
+
+Si el PDF queda junto a la nota, la página ofrece descargarlo.
+
+# Trabajar desde VS Code
+
+![A la izquierda, el archivo; a la derecha, su página.](vscode.png){#fig-vscode}
+
+Instala las extensiones **Python**, **Jupyter** y **Quarto**, y elige el entorno `apuntes` como intérprete de Python.
+Con una nota abierta, presiona **Web**. En un `.tex` o un `.qmd` está arriba a la derecha, como en la @fig-vscode; en un
+cuaderno, en la barra de arriba.
+
+La página se abre a un lado y cambia cada vez que guardas. Al cerrar esa pestaña, se apaga.
+
+# Publicarla
+
+Necesitas una cuenta en [GitHub](https://github.com), que guarda las páginas, y otra en [Render](https://render.com), que
+las muestra. También hay que instalar la [orden de Render](https://render.com/docs/cli). Es gratis, aunque a algunas
+cuentas Render les pide verificar una tarjeta.
+
+```bash
+publicar
+```
+
+La primera vez te lleva paso a paso:
+
+1. Abre GitHub y Render en tu navegador para que autorices.
+2. Te pregunta cómo se va a llamar tu sitio.
+3. Te enseña la lista de notas y espera a que escribas **s**.
+
+Al final te da la dirección, algo como `https://apuntes-ana.onrender.com`. Ese es el enlace que le mandas a tu profesor.
+Cuando cambies algo, vuelve a escribir `publicar`; la dirección es la misma.
+
+::: {.callout-warning}
+Todo lo que publicas es público: las páginas, el código que se ve en ellas, las imágenes y los PDF. Los archivos
+originales no se suben, así que **publicar no es un respaldo**: guarda una copia de tu carpeta en otro lado.
+:::
+
+# Si algo no sale
+
+| Qué pasa | Qué hacer |
+|---|---|
+| La terminal no encuentra `web` | Abre otra terminal. Si sigue igual, corre otra vez `./instalar` |
+| Falta una imagen | Ponla en la carpeta, en el mismo lugar que dice tu nota |
+| Un cuaderno sale sin resultados | Ejecútalo completo, guárdalo y vuelve a verlo |
+| La esquina de la página dice que algo del `.tex` no llegó | Esa instrucción de LaTeX no se entiende; prueba con una más común |
+| La página no cambia | Revisa que guardaste y que `web` sigue corriendo |
+
+Lo demás (qué entiende de LaTeX, gráficas de ROOT interactivas, otras órdenes) está en el
+[manual](https://github.com/Aloonso1/notas-web#readme). Y si quieres ver cómo está escrita esta página, es el archivo
+`guia/guia.qmd` del programa.

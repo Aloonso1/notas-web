@@ -10,6 +10,11 @@ RAIZ = componer.RAIZ
 OBRA, PUBLICO, CONF = RAIZ / ".obra", RAIZ / "publico", RAIZ / "notas.yml"
 
 
+def es_nota(p: Path) -> bool:
+    """En una carpeta, no son notas el .tex que deja Quarto junto a su cuaderno ni los pedazos que otro trae con \\input."""
+    return p.suffix != ".tex" or not any(p.with_suffix(s).exists() for s in (".ipynb", ".qmd")) and "\\documentclass" in p.read_text(encoding="utf-8", errors="replace")
+
+
 def configuracion() -> dict:
     c = yaml.safe_load(CONF.read_text(encoding="utf-8")) or {} if CONF.exists() else {}
     c.setdefault("titulo", "Apuntes"); c.setdefault("autor", ""); c.setdefault("lema", "")
@@ -21,7 +26,7 @@ def configuracion() -> dict:
         p = Path(os.path.expanduser(str(e.get("archivo", ""))))
         p = p if p.is_absolute() else (RAIZ / p)
         if p.is_dir():
-            entradas += [{**e, "archivo": q} for q in sorted(p.iterdir()) if q.suffix in leer.TIPOS and not q.name.startswith((".", "_"))]
+            entradas += [{**e, "archivo": q} for q in sorted(p.iterdir()) if q.suffix in leer.TIPOS and not q.name.startswith((".", "_")) and es_nota(q)]
         else:
             entradas.append({**e, "archivo": p})
     vistos, c["entradas"] = set(), []
@@ -35,6 +40,12 @@ def configuracion() -> dict:
             s = f"{base}-{i}"; i += 1
         c["entradas"].append({**e, "slug": s})
     return c
+
+
+def mal_escrito(e) -> str:
+    """Qué decir cuando notas.yml no se puede leer."""
+    m = getattr(e, "context_mark", None) or getattr(e, "problem_mark", None)
+    return "No pude leer notas.yml." + (f" Revisa la línea {m.line + 1}." if m else "")
 
 
 _hechas = {}
@@ -120,7 +131,7 @@ def construye(sitio=None, avisa=lambda *_: None):
 
 
 def sobrantes() -> list:
-    """Archivos de publico/ que ya no forman parte del sitio (sin contar lo que usa «melate» para publicar)."""
+    """Archivos de publico/ que ya no forman parte del sitio (sin contar lo que se usa para publicar)."""
     lista = OBRA / "sitio.json"
     if not lista.exists():
         return []

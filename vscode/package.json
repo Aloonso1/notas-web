@@ -1,0 +1,33 @@
+{
+  "name": "notas-web",
+  "displayName": "notas-web",
+  "description": "Un botón para ver tus notas de LaTeX, Beamer, Quarto y Jupyter como página web, junto a tu archivo.",
+  "version": "1.0.0",
+  "publisher": "notas-web",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/Aloonso1/notas-web" },
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["Other"],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      { "command": "notas-web.abre", "title": "Web" },
+      { "command": "notas-web.abreCuaderno", "title": "Web", "icon": "$(globe)" },
+      { "command": "notas-web.afuera", "title": "Abrir en el navegador", "icon": "$(link-external)" }
+    ],
+    "menus": {
+      "editor/title": [
+        { "command": "notas-web.abre", "when": "resourceScheme == file && resourceExtname =~ /^\\.(tex|qmd)$/", "group": "navigation@-99" },
+        { "command": "notas-web.afuera", "when": "activeWebviewPanelId == 'notas-web'", "group": "navigation@1" }
+      ],
+      "notebook/toolbar": [
+        { "command": "notas-web.abreCuaderno", "when": "resourceScheme == file && resourceExtname == .ipynb", "group": "navigation/b_web@1" }
+      ],
+      "commandPalette": [
+        { "command": "notas-web.abre", "when": "resourceScheme == file && resourceExtname =~ /^\\.(tex|qmd|ipynb)$/" },
+        { "command": "notas-web.abreCuaderno", "when": "false" },
+        { "command": "notas-web.afuera", "when": "activeWebviewPanelId == 'notas-web'" }
+      ]
+    }
+  }
+}

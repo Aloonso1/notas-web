@@ -7,10 +7,12 @@ Jupyter y documentos de Quarto.
 
 ```bash
 web tarea.tex      # la abre como página web; cada vez que guardas, se actualiza
-melate             # publica tu sitio en internet
+publicar           # pone tu sitio en internet
 ```
 
 Tus archivos no cambian, y tus PDF los sigues haciendo como siempre.
+
+¿Empiezas de cero? Sigue la [guía paso a paso](guia/guia.qmd); con `web guia/guia.qmd` la ves como página.
 
 ## Instalarlo
 
@@ -41,6 +43,14 @@ unos tres. Se cierra con **Ctrl+C**.
 De un cuaderno de Jupyter se toman los resultados que ya tiene guardados: no se vuelve a ejecutar. Un `.qmd` sí se
 ejecuta, como siempre hace Quarto. Si el PDF está junto a la nota y al día, la página ofrece descargarlo.
 
+### El botón de VS Code
+
+![Una nota en VS Code y, a un lado, su página](capturas/vscode.png)
+
+Si escribes en VS Code, el instalador te ofrece un botón **Web**: arriba a la derecha en un `.tex` o un `.qmd`, y en la
+barra de arriba en un cuaderno. Guarda tu archivo, abre la página a un lado y la actualiza cada vez que guardas. Al
+cerrar esa pestaña, se apaga solo. Para quitarlo, desinstala la extensión `notas-web`, como cualquier otra.
+
 ### Presentaciones
 
 ![Una lámina de Beamer en modo pizarrón](capturas/lamina.png)
@@ -67,29 +77,31 @@ que les pone LaTeX; tablas y figuras en PDF, PNG o JPG; recuadros (`tcolorbox`, 
 La página lleva su propio diseño, así que de Beamer no se conservan los temas, los colores del tema ni el logo de cada
 lámina. Tampoco salen las `\note` ni los dibujos hechos con `remember picture`.
 
-Si algo de tu `.tex` no llega a la página, `web` lo dice en la terminal: *revisa la página: del .tex no llegó «…»*.
+Si algo de tu `.tex` no llega a la página, `web` lo dice en la terminal y en la esquina de la página: *del .tex no
+llegó «…»*.
 
 ## Publicar tu sitio
 
 Las páginas se guardan en un repositorio público de tu GitHub y las sirve [Render](https://render.com), donde los sitios
 como este son gratis. Necesitas una cuenta en cada uno y la [orden de Render](https://render.com/docs/cli).
 
-Escribe `melate` en la terminal y sigue lo que te dice. La primera vez:
+Escribe `publicar` en la terminal y sigue lo que te dice. La primera vez:
 
 1. Se abren GitHub y Render en tu navegador para que autorices. Solo se hace una vez por computadora.
 2. Te pregunta cómo se va a llamar el sitio. Con **Enter** aceptas el nombre que propone.
 3. Te enseña qué notas se van a hacer públicas y espera tu «s».
 
-Queda en `https://el-nombre.onrender.com`. Después basta con `melate`, o con el botón **Me late** de la vista local. Si
-algo se interrumpe a la mitad, vuelve a escribirlo: sigue donde se quedó. A algunas cuentas Render les pide verificar una
-tarjeta antes de crear su primer sitio; si te toca, `melate` te lo dice y te da el enlace.
+Queda en `https://el-nombre.onrender.com`. Después basta con `publicar`, o con el botón **Publicar** de la vista local.
+Si algo se interrumpe a la mitad, vuelve a escribirlo: sigue donde se quedó. A algunas cuentas Render les pide verificar
+una tarjeta antes de crear su primer sitio; si te toca, `publicar` te lo dice y te da el enlace.
 
 Se sube solo la carpeta `publico/`: las páginas (con el código que se ve en ellas), sus imágenes y tus PDF. Los cuadernos
 y los `.tex` no salen de tu computadora, y las contraseñas no pasan por este programa.
 
 ## Tu lista de notas: `notas.yml`
 
-`web archivo` agrega la nota a esta lista por ti. El orden de la lista es el orden del sitio.
+`web archivo` agrega la nota a esta lista por ti. También puedes dar una carpeta, con `web mis-apuntes`: sale todo lo que
+pongas en ella. El orden de la lista es el orden del sitio.
 
 ```yaml
 titulo: Apuntes de Física
@@ -133,18 +145,16 @@ grande**.
 ## Otras órdenes
 
 ```bash
-web                        # abre el sitio completo
-web quitar tarea.ipynb     # la saca del sitio (tu archivo no se toca); con melate se va también de internet
-web construir              # hace las páginas sin abrir nada
-web limpiar                # quita de publico/ lo que sobra de versiones anteriores; pregunta antes
-melate --nombre mis-notas  # la primera vez, con el nombre ya decidido
+web                          # abre el sitio completo
+publicar tarea.tex           # la agrega al sitio, si no estaba, y lo publica
+publicar --nombre mis-notas  # la primera vez, con el nombre ya decidido
+web quitar tarea.ipynb       # la saca del sitio (tu archivo no se toca); se va de internet cuando vuelves a publicar
+web construir                # hace las páginas sin abrir nada
+web limpiar                  # quita de publico/ lo que sobra de versiones anteriores; pregunta antes
 ```
 
-**Dentro de VS Code:** con **Ctrl+,** (en Mac, **Cmd+,**) busca `openLocalhostLinks` y actívalo. Después, `web tarea.tex
---sin-navegador` y **Ctrl+clic** en el enlace que aparece en la terminal.
-
 **En dos computadoras:** instálalo en las dos y copia de una a la otra `notas.yml` y `publicacion.json`, para que
-publiquen en el mismo sitio. Se publica lo que tenga la computadora desde la que corres `melate`.
+publiquen en el mismo sitio. Se publica lo que tenga la computadora desde la que corres `publicar`.
 
 ## Cómo está hecho
 
@@ -155,6 +165,8 @@ gráficas de ROOT. Este programa une esas piezas, traduce el LaTeX que pandoc no
 |---|---|
 | `motor/` | el programa. `leer.py` es la entrada; `traduce.py` y `leer_beamer.py`, lo que pandoc no entiende |
 | `tema/` | el diseño: estilos, letras y lo que se mueve en la página |
+| `vscode/` | el botón **Web** |
+| `guia/` | la guía para empezar, hecha con el mismo programa |
 | `ejemplos/` | una nota y una presentación para probar |
 | `pruebas/` | con el entorno `apuntes` activo, `python pruebas/prueba.py` revisa que todo siga funcionando |
 | `notas.yml`, `publicacion.json`, `publico/`, `.obra/` | lo tuyo. Git no lo sube |

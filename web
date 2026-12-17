@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# web nota.ipynb → la abre como página web.   melate → la publica.   (Los detalles: web ayuda)
+# web nota.ipynb → la abre como página web.   publicar → la pone en internet.   (Los detalles: web ayuda)
 # Activa el entorno «apuntes» por su cuenta: funciona desde cualquier terminal, en Linux y en Mac.
 
 yo="${BASH_SOURCE[0]}"; nombre="$(basename "$0")"
@@ -22,5 +22,5 @@ if [ "$CONDA_DEFAULT_ENV" != apuntes ] || [ -z "$QUARTO_DENO" ]; then
   fi
 fi
 
-[ "$nombre" = melate ] && set -- publicar "$@"
+[ "$nombre" = publicar ] && set -- publicar "$@"
 exec python "$aqui/web.py" "$@"
