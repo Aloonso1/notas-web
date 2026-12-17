@@ -5,8 +5,9 @@ Solo sube la carpeta publico/: ni tus cuadernos, ni tus .tex, ni este programa. 
 pasan por aquí; cada servicio guarda su sesión (gh auth login, render login).
 """
 import hashlib, json, os, re, shutil, subprocess, sys, time, urllib.request
+from pathlib import Path
 
-import sitio
+import leer, sitio
 
 CREDENCIAL = ("-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential")
 
@@ -16,10 +17,11 @@ class Falta(Exception):
 
 
 def _corre(*orden, cwd=None, entrada=None, limite=300, revisa=True):
+    orden = (shutil.which(str(orden[0])) or orden[0], *orden[1:])      # en Windows, la orden puede ser un .cmd
     r = subprocess.run([str(x) for x in orden], cwd=cwd, input=entrada, capture_output=True, text=True, timeout=limite,
                        env={**os.environ, "RENDER_CLI_DISABLE_ANALYTICS": "1", "GIT_TERMINAL_PROMPT": "0", "NO_COLOR": "1", "GH_PROMPT_DISABLED": "1"})
     if revisa and r.returncode:
-        raise RuntimeError(f"{orden[0]} {orden[1]}: " + ((r.stderr or r.stdout).strip().splitlines() or ["sin detalle"])[-1][:300])
+        raise RuntimeError(f"{Path(orden[0]).stem} {orden[1]}: " + ((r.stderr or r.stdout).strip().splitlines() or ["sin detalle"])[-1][:300])
     return r
 
 
@@ -178,6 +180,52 @@ def pages(repo) -> str:
         raise Falta(f"GitHub no encendió la página: {dijo or 'sin detalle'}\n"
                     f"  También se puede a mano: https://github.com/{repo}/settings/pages, Branch: main, Save. Después vuelve a escribir publicar.")
     return json.loads(r.stdout)["html_url"].rstrip("/")
+
+
+def se_puede_respaldar() -> bool:
+    """¿Vale la pena ofrecerlo? Solo en la carpeta de un sitio, y si todavía no está en un git que lleve la persona."""
+    if sitio.BASE == sitio.RAIZ or "respaldo" in datos():
+        return False
+    r = _corre("git", "rev-parse", "--show-toplevel", cwd=sitio.BASE, revisa=False)
+    return bool(r.returncode)
+
+
+def estrena_respaldo(login):
+    """Un repositorio privado para los originales de esta carpeta."""
+    base = nombre = f"{leer.slug(sitio.BASE.name)}-originales"; i = 2
+    while not _corre("gh", "repo", "view", f"{login}/{nombre}", "--json", "name", revisa=False).returncode:
+        nombre = f"{base}-{i}"; i += 1
+    _corre("gh", "repo", "create", f"{login}/{nombre}", "--private", "--description", f"Los originales de {sitio.configuracion()['titulo']}")
+    _guarda(respaldo=f"https://github.com/{login}/{nombre}")
+
+
+def respalda(avisa=print):
+    """Guarda los originales en su repositorio privado, si la persona lo pidió. Si algo falla lo dice, pero la página ya quedó publicada."""
+    repo = datos().get("respaldo")
+    if not repo:
+        return
+    corre = lambda *a, **k: _corre("git", *a, cwd=sitio.BASE, **k).stdout.strip()
+    try:
+        quien = repo.removeprefix("https://github.com/")
+        if json.loads(_corre("gh", "repo", "view", quien, "--json", "visibility").stdout)["visibility"] != "PRIVATE":
+            return avisa(f"No actualicé el respaldo: {repo} ya no es privado.")
+        if not (sitio.BASE / ".git").exists():
+            corre("init", "-q", "-b", "main")
+        if not (sitio.BASE / ".gitignore").exists():
+            sitio.escribe(sitio.BASE / ".gitignore", ".ipynb_checkpoints/\n.quarto/\n*_files/\n__pycache__/\n.DS_Store\n")
+        origen = corre("config", "remote.origin.url", revisa=False)
+        if not origen:
+            corre("remote", "add", "origin", f"{repo}.git")
+        elif origen.removesuffix(".git") != repo:
+            return avisa(f"No actualicé el respaldo: esta carpeta se guarda en {origen}, no en {repo}.")
+        corre("add", "-A")
+        if corre("status", "--porcelain"):
+            yo = json.loads(_corre("gh", "api", "user").stdout)
+            corre("-c", f"user.name={yo['login']}", "-c", f"user.email={yo['id']}+{yo['login']}@users.noreply.github.com", "commit", "-q", "-m", "Respaldo")
+        corre(*CREDENCIAL, "push", "-q", "-u", "origin", "HEAD")
+        avisa(f"Tus originales quedaron respaldados en {repo} (privado).")
+    except Exception as e:
+        avisa(f"La página sí se publicó, pero no pude actualizar el respaldo: {e}")
 
 
 def publica(nombre=None, mensaje=None, avisa=print, primera=False, render=False) -> str:

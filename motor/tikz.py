@@ -94,7 +94,7 @@ _pedidos = set()
 
 def instala(motor: str, archivo: str) -> bool:
     """El LaTeX de Quarto (TinyTeX) trae lo mínimo. Lo que falte se le agrega, igual que hace Quarto al sacar un PDF."""
-    tlmgr = Path(motor).with_name("tlmgr")
+    tlmgr = Path(motor).with_name("tlmgr.bat" if motor.endswith(".exe") else "tlmgr")
     if "TinyTeX" not in motor or not tlmgr.exists() or archivo in _pedidos: return False
     _pedidos.add(archivo)
     try:

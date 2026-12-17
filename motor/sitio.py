@@ -145,7 +145,7 @@ def construye(sitio=None, avisa=lambda *_: None):
             q = PUBLICO / "tema" / p.relative_to(componer.TEMA); copia(p, q); quedan.add(q)
     # Aquí no se borra nada: se apunta qué archivos forman el sitio de hoy y solo esos se publican.
     # Los que sobran de versiones anteriores se ven (y se quitan) con «web limpiar».
-    escribe(OBRA / "sitio.json", json.dumps(sorted(str(q.relative_to(PUBLICO)) for q in quedan), ensure_ascii=False, indent=0))
+    escribe(OBRA / "sitio.json", json.dumps(sorted(q.relative_to(PUBLICO).as_posix() for q in quedan), ensure_ascii=False, indent=0))
     return notas, errores
 
 
@@ -156,7 +156,7 @@ def sobrantes() -> list:
         return []
     quedan = set(json.loads(lista.read_text(encoding="utf-8")))
     return sorted(p for p in PUBLICO.rglob("*") if p.is_file() and p.relative_to(PUBLICO).parts[0] != ".git"
-                  and str(p.relative_to(PUBLICO)) not in quedan | {"version.json", ".nojekyll"})
+                  and p.relative_to(PUBLICO).as_posix() not in quedan | {"version.json", ".nojekyll"})
 
 
 if __name__ == "__main__":

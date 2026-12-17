@@ -3,7 +3,7 @@
 Lo que se ve aquí es exactamente lo que se publica; lo único añadido es la barrita de abajo
 (motor/local.js), que nunca se escribe en publico/.
 """
-import json, mimetypes, queue, secrets, threading, time
+import json, mimetypes, os, queue, secrets, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -101,7 +101,7 @@ class Vista:
             self.dice(f"  {t}"); self.manda("trabajo", {"dice": t})
         try:
             with self.cerrojo:
-                url = publicar.publica(avisa=avisa)
+                url = publicar.publica(avisa=avisa); publicar.respalda(avisa)
             self.manda("publicada", {"url": url})
         except publicar.Falta as e:
             self.dice(f"  {e}"); self.manda("falta", {"dice": str(e).strip().splitlines()[0]})
@@ -241,11 +241,15 @@ def apaga_sola(vista: Vista, servidor, minutos=5):
     servidor.shutdown()
 
 
+class Servidor(ThreadingHTTPServer):
+    allow_reuse_address = os.name != "nt"                   # en Windows, dos programas podrían quedarse con el mismo puerto
+
+
 def abre_servidor(vista: Vista, puerto: int):
     """El primer puerto libre a partir del pedido; solo visible desde esta computadora."""
     for p in range(puerto, puerto + 30):
         try:
-            s = ThreadingHTTPServer(("127.0.0.1", p), atiende(vista)); s.daemon_threads = True
+            s = Servidor(("127.0.0.1", p), atiende(vista)); s.daemon_threads = True
             return s, p
         except OSError:
             continue

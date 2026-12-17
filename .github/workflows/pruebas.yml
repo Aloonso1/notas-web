@@ -1,0 +1,50 @@
+# En cada cambio: instala el programa desde cero y lo prueba en Linux, Mac y Windows
+name: pruebas
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  prueba:
+    strategy:
+      fail-fast: false
+      matrix:
+        sistema: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.sistema }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: conda-incubator/setup-miniconda@v3
+        with:
+          miniforge-version: latest
+          activate-environment: ""
+          auto-activate-base: true
+      - name: Instalar (Linux y Mac)
+        if: runner.os != 'Windows'
+        shell: bash -el {0}
+        run: ./instalar < /dev/null
+      - name: Instalar (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: call "%CONDA%\condabin\conda.bat" activate base && instalar.cmd -Si
+      - name: Pruebas (Linux y Mac)
+        if: runner.os != 'Windows'
+        shell: bash -el {0}
+        run: |
+          conda activate apuntes
+          python pruebas/prueba.py
+          python pruebas/sitio.py
+          ~/.local/bin/web ayuda
+      - name: Pruebas (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          call "%CONDA%\condabin\conda.bat" activate apuntes
+          set PYTHONUTF8=1
+          python pruebas\prueba.py || exit /b 1
+          python pruebas\sitio.py || exit /b 1
+          call "%USERPROFILE%\.local\bin\web.cmd" ayuda || exit /b 1
+      - name: El botón de VS Code
+        shell: bash
+        run: |
+          npm install --silent --prefix "$RUNNER_TEMP/vt" @vscode/test-electron
+          $([ "$RUNNER_OS" = Linux ] && echo xvfb-run -a) node pruebas/boton/corre.js "$RUNNER_TEMP/vt"

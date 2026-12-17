@@ -6,8 +6,10 @@ let vista, panel;                                           // vista: lo que cor
 
 const cual = x => x instanceof vscode.Uri ? x : x?.notebookEditor?.notebookUri ?? vscode.window.activeNotebookEditor?.notebook.uri ?? vscode.window.activeTextEditor?.document.uri;
 
-const orden = () => [path.join(os.homedir(), '.local/bin'), ...(process.env.PATH ?? '').split(path.delimiter)].map(d => path.join(d, 'web'))
-  .find(f => { try { return fs.existsSync(path.join(path.dirname(fs.realpathSync(f)), 'web.py')); } catch { return false; } });
+const WIN = process.platform === 'win32';
+// la orden web: un enlace a la carpeta del programa; en Windows, un .cmd que la llama
+const orden = () => [path.join(os.homedir(), '.local/bin'), ...(process.env.PATH ?? '').split(path.delimiter)].map(d => path.join(d, WIN ? 'web.cmd' : 'web'))
+  .find(f => { try { return WIN ? fs.readFileSync(f, 'utf8').includes('notas-web') : fs.existsSync(path.join(path.dirname(fs.realpathSync(f)), 'web.py')); } catch { return false; } });
 
 const esc = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -41,7 +43,7 @@ async function abre(x) {
   const uri = cual(x);
   if (!uri) return;
   const web = orden(), archivo = uri.fsPath, nombre = path.basename(archivo);
-  if (!web) return vscode.window.showErrorMessage('No encuentro la orden web. En la carpeta de notas-web, corre: ./instalar');
+  if (!web) return vscode.window.showErrorMessage('No encuentro la orden web. En la carpeta de notas-web, corre: ./instalar (en Windows, instalar.cmd)');
   await guarda(uri);
   if (vista?.archivo === archivo) {                         // ya está corriendo: solo se enseña
     if (panel) return panel.reveal(undefined, true);
@@ -50,11 +52,13 @@ async function abre(x) {
   termina();                                                // una sola a la vez: la anterior era de otra nota
   pon(nombre, `<main>Preparando la página de ${esc(nombre)}…</main>`);
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(ELECTRON|VSCODE)_/.test(k)));
-  const p = spawn(web, [nombre, '--sin-navegador', '--apaga-sola'], { cwd: path.dirname(archivo), detached: true, env: { ...env, PYTHONIOENCODING: 'utf-8' } });
+  const como = { cwd: path.dirname(archivo), env: { ...env, PYTHONIOENCODING: 'utf-8' } };
+  const p = WIN ? spawn('cmd.exe', ['/d', '/s', '/c', `""${web}" "${nombre}" --sin-navegador --apaga-sola"`], { ...como, windowsVerbatimArguments: true, windowsHide: true })
+    : spawn(web, [nombre, '--sin-navegador', '--apaga-sola'], { ...como, detached: true });
   const esta = vista = { archivo, nombre, p }; let dijo = '';
   const oye = t => {
     dijo = (dijo + t).slice(-6000);
-    esta.url ??= /^ *(http:\/\/localhost:\d+\/\S*)\n/m.exec(dijo)?.[1];
+    esta.url ??= /^ *(http:\/\/localhost:\d+\/\S*)\r?\n/m.exec(dijo)?.[1];
     if (esta.url && !esta.puesta && esta === vista) { esta.puesta = true; if (panel) muestra(esta); }
   };
   for (const s of [p.stdout, p.stderr]) s.setEncoding('utf8').on('data', oye);
@@ -68,7 +72,7 @@ async function abre(x) {
 
 function termina() {
   const v = vista; vista = undefined;
-  try { if (v) process.kill(-v.p.pid); } catch { /* ya había terminado */ }
+  try { if (v) WIN ? spawn('taskkill', ['/pid', String(v.p.pid), '/T', '/F'], { windowsHide: true }) : process.kill(-v.p.pid); } catch { /* ya había terminado */ }
 }
 
 exports.activate = contexto => contexto.subscriptions.push(

@@ -71,8 +71,8 @@ def en_yml(p: Path) -> str:
     """La ruta como conviene escribirla en notas.yml: corta y que sirva en la otra computadora."""
     casa = Path.home()
     if sitio.BASE.parent in p.parents:
-        return os.path.relpath(p, sitio.BASE)
-    return f"~/{p.relative_to(casa)}" if casa in p.parents else str(p)
+        return Path(os.path.relpath(p, sitio.BASE)).as_posix()
+    return f"~/{p.relative_to(casa).as_posix()}" if casa in p.parents else p.as_posix()
 
 
 def agrega(p: Path) -> bool:
@@ -193,6 +193,9 @@ def publica(o):
             print(f"    {e['archivo'].name}")
         if not o.si and input("\n  ¿Lo publico? [s/N] ").strip().lower() not in ("s", "si", "sí", "y"):
             fuera("No publiqué nada.")
+    respalda = not o.si and sys.stdin.isatty() and publicar.se_puede_respaldar()
+    if respalda:
+        respalda = input("\n  ¿Guardo también tus originales (cuadernos, .qmd y .tex) en un repositorio privado, que solo ves tú? [S/n] ").strip().lower() in ("", "s", "si", "sí", "y")
     t = time.time()
     try:
         url = publicar.publica(nombre, o.mensaje, avisa=lambda x: print(f"  {x}", flush=True), primera=primera, render=render)
@@ -200,6 +203,14 @@ def publica(o):
         fuera(str(e))
     except RuntimeError as e:
         fuera(f"✗ {e}")
+    try:
+        if respalda:
+            publicar.estrena_respaldo(publicar._corre("gh", "api", "user", "--jq", ".login").stdout.strip())
+        elif respalda is False and not o.si and sys.stdin.isatty() and publicar.se_puede_respaldar():
+            publicar._guarda(respaldo="")                   # dijo que no: no se le vuelve a preguntar
+    except RuntimeError as e:
+        print(f"  No pude crear el respaldo: {e}")
+    publicar.respalda(lambda x: print(f"  {x}", flush=True))
     print(f"\n  En línea: {url}   ({time.time() - t:.0f} s)\n")
     if primera and not o.sin_navegador:
         navega(url)

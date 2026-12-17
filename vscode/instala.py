@@ -2,12 +2,13 @@
 
 Un .vsix es un zip con la extensión y una ficha: se arma aquí mismo, sin bajar nada.
 """
-import json, subprocess, sys, tempfile, zipfile
+import json, shutil, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 from xml.sax.saxutils import escape, quoteattr as q
 
 AQUI = Path(__file__).resolve().parent
 code, *mas = sys.argv[1:] or ["code"]
+code = shutil.which(code) or code                           # en Windows es code.cmd
 p = json.loads((AQUI / "package.json").read_text(encoding="utf-8"))
 ficha = f"""<?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011">
