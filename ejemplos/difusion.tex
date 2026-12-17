@@ -1,0 +1,118 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{amsmath, amssymb, amsthm, graphicx, booktabs, listings}
+\usepackage[margin=2.5cm]{geometry}
+
+\newtheorem{teorema}{Teorema}
+\newtheorem{definicion}{Definición}
+\newcommand{\E}[1]{\left\langle #1 \right\rangle}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\be}{\begin{equation}}
+\newcommand{\ee}{\end{equation}}
+
+\title{Del caminante a la ecuación del calor}
+\author{Ejemplo en \LaTeX}
+\date{16 de diciembre de 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Un caminante que da pasos de tamaño $a$ cada $\tau$ segundos obedece, visto de lejos, la ecuación
+del calor con $D = a^2/2\tau$. La deducimos, la resolvemos y la comprobamos con un histograma de ROOT.
+\end{abstract}
+
+\tableofcontents
+
+\section{La ecuación maestra}\label{sec:maestra}
+
+Sea $p(x,t)$ la probabilidad de encontrar al caminante en $x$ al tiempo $t$. Para llegar a $x$ tuvo que
+estar un paso antes en $x-a$ o en $x+a$, así que
+\be\label{eq:maestra}
+p(x,t+\tau) = \tfrac12\, p(x-a,t) + \tfrac12\, p(x+a,t).
+\ee
+Si $a$ y $\tau$ son pequeños comparados con las escalas en que cambia $p$, desarrollamos cada lado:
+\begin{align}
+p(x,t+\tau) &= p + \tau\,\partial_t p + O(\tau^2), \label{eq:tiempo}\\
+\tfrac12\bigl[p(x-a,t)+p(x+a,t)\bigr] &= p + \frac{a^2}{2}\,\partial_x^2 p + O(a^4). \label{eq:espacio}
+\end{align}
+Los términos de primer orden en $a$ se cancelan porque el caminante no prefiere ningún
+lado.\footnote{Si la probabilidad de ir a la derecha es $q \neq \tfrac12$ sobrevive un término
+$-v\,\partial_x p$: el caminante deriva con velocidad $v = (2q-1)a/\tau$.} Al igualar \eqref{eq:tiempo} y \eqref{eq:espacio}
+y tomar el límite con $a^2/\tau$ fijo queda
+\begin{equation}\label{eq:calor}
+\boxed{\;\partial_t p = D\,\partial_x^2 p, \qquad D = \frac{a^2}{2\tau}.\;}
+\end{equation}
+Es el argumento con el que Einstein \cite{einstein1905} explicó el movimiento browniano.
+
+\section{La solución}
+
+\begin{definicion}\label{def:nucleo}
+El \emph{núcleo de calor} es la función
+\[
+G(x,t) = \frac{1}{\sqrt{4\pi D t}}\; e^{-x^2/4Dt}, \qquad x \in \R,\ t > 0.
+\]
+\end{definicion}
+
+\begin{teorema}[Solución fundamental]\label{teo:fundamental}
+Si el caminante sale del origen, $p(x,0) = \delta(x)$, la solución de \eqref{eq:calor} es $p = G$. En
+particular $\E{x^2} = 2Dt$.
+\end{teorema}
+
+\begin{proof}
+Con la transformada de Fourier $\hat p(k,t) = \int e^{-ikx} p\,dx$, la ecuación~\eqref{eq:calor} se vuelve
+$\partial_t \hat p = -Dk^2\,\hat p$, cuya solución con $\hat p(k,0)=1$ es
+\begin{equation}\label{eq:fourier}
+\hat p(k,t) = e^{-Dk^2t}.
+\end{equation}
+La antitransformada de una gaussiana es otra gaussiana, la de la Definición~\ref{def:nucleo}. El segundo
+momento sale derivando dos veces: $\E{x^2} = -\partial_k^2 \hat p\,|_{k=0} = 2Dt$.
+\end{proof}
+
+\section{Comprobación con ROOT}\label{sec:root}
+
+La Figura~\ref{fig:difusion} compara el Teorema~\ref{teo:fundamental} con un millón de caminantes en tres
+momentos. Con $a = \tau = 1$ se tiene $D = \tfrac12$, de modo que la varianza en el paso $n$ debe ser $n$;
+el Cuadro~\ref{tab:varianza} lo confirma.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=.9\textwidth]{campanas}
+\caption{Distribución de un millón de caminantes en los pasos $n = 100$, $400$ y $1600$ (histogramas) y el
+núcleo de calor de la Definición~\ref{def:nucleo} (curvas), sin parámetros ajustados.}
+\label{fig:difusion}
+\end{figure}
+
+\begin{table}[ht]
+\centering
+\caption{Varianza medida con un millón de caminantes. El error es $n\sqrt{2/M}$.}
+\label{tab:varianza}
+\begin{tabular}{rrrr}
+\toprule
+$n$ & varianza medida & error esperado & diferencia en $\sigma$ \\
+\midrule
+100 & 100.01 & 0.14 & +0.0 \\
+400 & 400.09 & 0.57 & +0.2 \\
+1600 & 1601.97 & 2.26 & +0.9 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+El histograma se llena con una sola línea, porque la posición final es una binomial:
+
+\begin{lstlisting}[language=C++]
+TH1D h("h", ";posicion x;densidad", 81, -162, 162);
+for (int i = 0; i < 1000000; ++i)
+  h.Fill(2 * gRandom->Binomial(1600, 0.5) - 1600);
+h.Scale(1.0 / h.Integral("width"));
+h.Draw("hist");
+\end{lstlisting}
+
+Lo que se aprende aquí es más general que el caminante: cualquier suma de pasos independientes con
+varianza finita termina en la misma campana \cite{feller1968}.
+
+\bibliographystyle{plain}
+\bibliography{difusion}
+
+\end{document}

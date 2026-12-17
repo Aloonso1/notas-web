@@ -1,0 +1,37 @@
+\documentclass{report}
+\usepackage[spanish]{babel}
+\usepackage{amsthm,amsmath,graphicx}
+\newtheorem{teo}{Teorema}[section]
+\newtheorem{lema}[teo]{Lema}
+\newtheorem{cor}{Corolario}[teo]
+\newtheorem{defi}{Definición}
+\newtheorem*{obs}{Observación}
+\newtheorem{ej}{Ejemplo}
+\numberwithin{ej}{chapter}
+\begin{document}
+\chapter{Uno}
+\section{Aa}
+\begin{teo}\label{t1}A\end{teo}
+\begin{lema}B\end{lema}
+\begin{cor}Cc\end{cor}
+\begin{cor}Cd\end{cor}
+\begin{defi}D\end{defi}
+\begin{obs}O\end{obs}
+\begin{ej}E\end{ej}
+\begin{equation}a=b\end{equation}
+\begin{table}\caption{T}\begin{tabular}{c}a\end{tabular}\end{table}
+\section{Bb}
+\begin{teo}[Con nombre]\label{t2}F\end{teo}
+\begin{defi}G\end{defi}
+\begin{ej}H\end{ej}
+\chapter{Dos}
+\section{Cc}
+\begin{teo}I\end{teo} Ver \ref{t1} y \autoref{t2}.
+\begin{ej}J\end{ej}
+\begin{table}\caption{T2}\begin{tabular}{c}a\end{tabular}\end{table}
+\appendix
+\chapter{Tres}
+\section{Dd}
+\begin{teo}K\end{teo}
+\begin{equation}a=b\end{equation}
+\end{document}

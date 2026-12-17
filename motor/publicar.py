@@ -1,0 +1,231 @@
+"""«Me late»: pone en internet lo que ves en la vista local.
+
+GitHub guarda las páginas ya hechas y Render las sirve. Solo sube la carpeta publico/: ni tus
+cuadernos, ni tus .tex, ni este programa. Las contraseñas no pasan por aquí; cada servicio guarda
+su sesión (gh auth login, render login).
+"""
+import hashlib, json, os, re, shutil, subprocess, sys, time, urllib.request
+
+import sitio
+
+PUBLICO = sitio.PUBLICO
+DATOS = sitio.RAIZ / "publicacion.json"       # qué repositorio y qué servicio usa este sitio
+CREDENCIAL = ("-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential")
+
+
+class Falta(Exception):
+    """Falta un paso que solo puede dar la persona; el mensaje dice cuál."""
+
+
+def _corre(*orden, cwd=None, entrada=None, limite=300, revisa=True):
+    r = subprocess.run([str(x) for x in orden], cwd=cwd, input=entrada, capture_output=True, text=True, timeout=limite,
+                       env={**os.environ, "RENDER_CLI_DISABLE_ANALYTICS": "1", "GIT_TERMINAL_PROMPT": "0", "NO_COLOR": "1", "GH_PROMPT_DISABLED": "1"})
+    if revisa and r.returncode:
+        raise RuntimeError(f"{orden[0]} {orden[1]}: " + ((r.stderr or r.stdout).strip().splitlines() or ["sin detalle"])[-1][:300])
+    return r
+
+
+def git(*a, **k):
+    return _corre("git", *a, cwd=PUBLICO, **k).stdout.strip()
+
+
+def datos() -> dict:
+    return json.loads(DATOS.read_text(encoding="utf-8")) if DATOS.exists() else {}
+
+
+def _guarda(**nuevo):
+    d = {**datos(), **nuevo}
+    DATOS.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return d
+
+
+def falta():
+    """Lo primero que falte por conectar: (qué es, orden que lo arregla o None). None si está todo."""
+    instala = lambda que, sitio: f"Falta el programa de {que}. Instálalo: " + (f"brew install {sitio[0]}" if sys.platform == "darwin" else sitio[1])
+    if not shutil.which("gh"):
+        return "Falta el programa de GitHub. Corre ./instalar en la carpeta de este programa: lo agrega.", None
+    if _corre("gh", "auth", "status", revisa=False).returncode:
+        return "Falta conectar GitHub.", ("gh", "auth", "login", "--web", "--hostname", "github.com", "--git-protocol", "https")
+    if not shutil.which("render"):
+        return instala("Render", ("render", "https://render.com/docs/cli")), None
+    r = _corre("render", "workspace", "current", "-o", "json", "--confirm", revisa=False)
+    if not r.returncode:
+        return None
+    t = r.stderr + r.stdout
+    if re.search(r"dial tcp|no such host|i/o timeout|connection refused|unreachable", t):
+        return "No hay conexión con Render. Revisa tu internet.", None
+    if "no workspace" in t:
+        return "Falta elegir tu espacio de Render.", ("render", "workspace", "set")
+    return "Falta conectar Render.", ("render", "login")
+
+
+def conecta(dice=print) -> str:
+    """Desde la terminal, conecta lo que falte: cada servicio abre su propia página. Devuelve lo que no se pudo, o «»."""
+    antes = None
+    while True:
+        f = falta()
+        if not f:
+            return ""
+        que, orden = f
+        if not orden or not sys.stdin.isatty():
+            return que + (f" Corre: {' '.join(orden[:3])}" if orden else "")
+        if orden == antes:
+            return f"{que} Lo intenté y sigue igual. Para ver por qué, corre: {' '.join(orden[:3])}"
+        antes = orden
+        if orden == ("render", "workspace", "set"):
+            r = _corre("render", "workspaces", "-o", "json", "--confirm", revisa=False)
+            ids = sorted(set(re.findall(r'"id":\s*"((?:tea|usr|own)-[\w-]+)"', r.stdout)))
+            if len(ids) == 1:                               # solo hay uno: no hay nada que preguntar
+                _corre(*orden, ids[0], "-o", "json", "--confirm", revisa=False); continue
+            dice("\n  ¿En cuál de tus espacios de Render lo pongo?\n")
+        else:
+            dice(f"\n  {que} Se abre tu navegador: autoriza ahí y regresa a esta terminal. Solo se hace una vez.\n")
+        if subprocess.call(orden, env={**os.environ, "RENDER_CLI_DISABLE_ANALYTICS": "1"}):
+            return f"{que} No se completó. Cuando quieras, escribe melate otra vez."
+
+
+def _dentro(x):
+    """Todos los objetos de una respuesta JSON, estén donde estén."""
+    if isinstance(x, dict):
+        yield x
+        x = list(x.values())
+    for y in x if isinstance(x, list) else []:
+        yield from _dentro(y)
+
+
+def _sitio_en_render(texto, repo=None):
+    """(id, dirección) del sitio que venga en una respuesta de Render; con `repo`, el que use ese repositorio."""
+    try:
+        r = json.loads(texto)
+    except ValueError:
+        m = None if repo else re.search(r"srv-[a-z0-9]+", texto)
+        return (m[0], (re.search(r"https://[\w.-]+\.onrender\.com", texto) or [""])[0]) if m else (None, "")
+    for s in _dentro(r):
+        if str(s.get("id", "")).startswith("srv-") and (not repo or str(s.get("repo", "")).removesuffix(".git").lower() == repo.lower()):
+            return s["id"], next((str(y["url"]) for y in _dentro(s) if "onrender.com" in str(y.get("url", ""))), "")
+    return None, ""
+
+
+def prepara_archivos() -> tuple:
+    """Lista de archivos del sitio de hoy y su huella (version.json permite saber cuándo ya está en línea)."""
+    lista = json.loads((sitio.OBRA / "sitio.json").read_text(encoding="utf-8"))
+    h = hashlib.sha1()
+    for f in lista:
+        h.update(f.encode()); h.update((PUBLICO / f).read_bytes())
+    version = h.hexdigest()[:12]
+    sitio.escribe(PUBLICO / "version.json", json.dumps({"version": version}) + "\n")
+    return lista + ["version.json"], version
+
+
+def apunta(repo):
+    """Deja publico/ ligado a ese repositorio y parado sobre lo último que se publicó, aunque haya sido desde otra computadora."""
+    if not (PUBLICO / ".git").exists():
+        git("init", "-q", "-b", "main")
+    if not repo:
+        return
+    lee = lambda *a: _corre("git", *a, cwd=PUBLICO, revisa=False)
+    antes = lee("config", "remote.origin.url").stdout.strip()
+    if antes != f"{repo}.git":
+        git("remote", "set-url" if antes else "add", "origin", f"{repo}.git")
+    if lee(*CREDENCIAL, "fetch", "-q", "origin", "main").returncode:
+        return                                              # todavía está vacío, o no hay red (eso lo dirá el push)
+    if lee("merge-base", "--is-ancestor", "FETCH_HEAD", "HEAD").returncode:
+        git("update-ref", "refs/heads/main", "FETCH_HEAD")
+
+
+def guarda_version(lista, autor, correo, mensaje) -> bool:
+    """Un commit con exactamente esos archivos. En el disco no se borra nada."""
+    git("read-tree", "--empty")
+    git("--literal-pathspecs", "add", "-f", "--pathspec-from-file=-", "--pathspec-file-nul", entrada="\0".join(lista))
+    arbol = git("write-tree")
+    if _corre("git", "rev-parse", "-q", "--verify", "HEAD^{tree}", cwd=PUBLICO, revisa=False).stdout.strip() == arbol:
+        return False
+    git("-c", f"user.name={autor}", "-c", f"user.email={correo}", "commit", "-q", "-m", mensaje)
+    return True
+
+
+def en_linea(url, version) -> bool:
+    try:
+        p = urllib.request.Request(f"{url}/version.json?v={time.time():.0f}", headers={"User-Agent": "apuntes-web", "Cache-Control": "no-cache"})
+        return json.load(urllib.request.urlopen(p, timeout=10)).get("version") == version
+    except Exception:
+        return False
+
+
+def despliega(servicio, commit):
+    orden = ("render", "deploys", "create", servicio, "--wait", "-o", "json", "--confirm")
+    if _corre(*orden, "--commit", commit, limite=900, revisa=False).returncode:
+        _corre(*orden, limite=900)                          # sin decir cuál: toma el último
+
+
+def publica(nombre=None, mensaje=None, avisa=print, primera=False) -> str:
+    """Construye, sube y espera a que la versión nueva esté en línea. Devuelve la dirección."""
+    d = datos()
+    if not d.get("servicio") and not primera:
+        raise Falta("La primera vez se publica desde la terminal: escribe melate")
+    f = falta()
+    if f:
+        raise Falta(f[0] + (" En la terminal escribe: melate" if f[1] else ""))
+    nombre = d["nombre"] if d.get("repo") else nombre or d.get("nombre")
+    yo = json.loads(_corre("gh", "api", "user").stdout); login = yo["login"]
+
+    def prepara():
+        # las páginas llevan escrita su propia dirección: sin ella, WhatsApp no muestra la imagen
+        conf = sitio.configuracion(); conf["url"] = conf.get("url") or f"https://{nombre}.onrender.com"
+        notas, errores = sitio.construye(conf)
+        if errores:
+            raise Falta(f"No publiqué: {errores[0][0]['archivo'].name} tiene un problema. {errores[0][1]}")
+        if not notas:
+            raise Falta("No hay notas que publicar. Agrega una con: web tu_archivo.ipynb")
+        lista, version = prepara_archivos()
+        # el commit va firmado con la dirección privada de GitHub: tu correo no queda a la vista
+        guarda_version(lista, login, f"{yo['id']}+{login}@users.noreply.github.com", mensaje or f"Publica el sitio: {len(notas)} {'nota' if len(notas) == 1 else 'notas'}")
+        return conf["url"], version
+
+    def sube():
+        git(*CREDENCIAL, "push", "-q", "-u", "origin", "main")
+        return git("rev-parse", "HEAD")
+
+    avisa("Revisando las páginas…")
+    apunta(d.get("repo")); escrita, version = prepara()
+    if not d.get("repo"):
+        avisa(f"Creando github.com/{login}/{nombre}…")
+        v = _corre("gh", "repo", "view", f"{login}/{nombre}", "--json", "isEmpty,url", revisa=False)
+        if v.returncode == 0 and not json.loads(v.stdout)["isEmpty"]:
+            raise Falta(f"Ya tienes un repositorio llamado {nombre}. Elige otro nombre: melate --nombre otro-nombre\n"
+                        "  (Si es este mismo sitio, publicado desde otra computadora, copia de allá el archivo publicacion.json)")
+        if v.returncode:
+            _corre("gh", "repo", "create", f"{login}/{nombre}", "--public", "--description", sitio.configuracion()["titulo"])
+        d = _guarda(nombre=nombre, repo=f"https://github.com/{login}/{nombre}"); apunta(d["repo"])
+    avisa("Subiendo las páginas a GitHub…")
+    commit, nuevo = sube(), False
+    if not d.get("servicio"):
+        avisa("Creando el sitio en Render…")
+        servicio, url = _sitio_en_render(_corre("render", "services", "-o", "json", "--confirm", revisa=False).stdout, d["repo"])
+        if not servicio:                                    # si una vez anterior se quedó a medias, se aprovecha el que ya está
+            r = _corre("render", "services", "create", "--name", d["nombre"], "--type", "static_site", "--repo", d["repo"], "--branch", "main",
+                       "--publish-directory", ".", "--build-command", "true", "--auto-deploy=false", "-o", "json", "--confirm", revisa=False)
+            servicio, url = _sitio_en_render(r.stdout) if not r.returncode else (None, "")
+            dijo = " ".join((r.stderr or r.stdout).split())[:300]
+            if not servicio and re.search(r"payment|credit card|billing|\bcard\b", dijo, re.I):
+                raise Falta("Render pide verificar tu cuenta con una tarjeta antes de crear el sitio (los sitios estáticos son gratis).\n"
+                            "  Se hace en https://dashboard.render.com/billing. Después escribe melate otra vez: sigue donde se quedó.")
+            if not servicio:
+                raise Falta(f"Render no creó el sitio: {dijo or 'sin detalle'}\n"
+                            f"  También se puede a mano: https://dashboard.render.com, New, Static Site, Public Git Repository, y pega {d['repo']}\n"
+                            "  (Build Command: true; Publish Directory: un punto). Después escribe melate otra vez: lo encuentra solo.")
+        d = _guarda(servicio=servicio, url=(url or f"https://{d['nombre']}.onrender.com").rstrip("/")); nuevo = True
+        avisa("Render está poniendo el sitio en línea…")
+        if escrita == f"https://{d['nombre']}.onrender.com" != d["url"]:
+            avisa(f"El nombre ya estaba tomado; tu dirección es {d['url']}")
+            escrita, version = prepara(); despliega(d["servicio"], sube()); nuevo = False
+    elif not en_linea(d["url"], version):
+        avisa("Render está poniendo la versión nueva en línea…")
+        despliega(d["servicio"], commit)
+    for k in range(180):
+        if en_linea(d["url"], version):
+            return d["url"]
+        if nuevo and k == 60:                               # dos minutos sin aparecer: se lo pedimos nosotros
+            despliega(d["servicio"], commit)
+        time.sleep(2)
+    raise RuntimeError(f"Las páginas ya se subieron, pero {d['url']} todavía no las muestra. Ve el avance en https://dashboard.render.com")

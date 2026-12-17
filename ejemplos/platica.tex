@@ -1,0 +1,150 @@
+% Ejemplo de presentación. Para verla:  web ejemplos/platica.tex
+\documentclass[aspectratio=169, 11pt]{beamer}
+\usetheme{Madrid}
+\usecolortheme{dolphin}
+\usepackage[T1]{fontenc}
+\usepackage[spanish, es-noshorthands]{babel}
+\usepackage{amsmath, amssymb, booktabs, graphicx, tikz}
+\usetikzlibrary{arrows.meta}
+
+\newcommand{\E}[1]{\left\langle #1 \right\rangle}
+\definecolor{trazo}{HTML}{1B34B8}
+\setbeamertemplate{navigation symbols}{}
+\AtBeginSection{\frame{\sectionpage}}
+
+\title[Difusión]{Del caminante a la ecuación del calor}
+\subtitle{Cómo de muchos pasos al azar sale una ley exacta}
+\author{Ejemplo en \LaTeX}
+\institute{Una plática de prueba}
+\date{16 de diciembre de 2026}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Plan}
+  \tableofcontents
+\end{frame}
+
+\section{El caminante}
+
+\begin{frame}{Un paso a la vez}
+  \begin{columns}[c]
+    \begin{column}{.5\textwidth}
+      Cada $\tau$ segundos lanza una moneda:
+      \begin{itemize}[<+->]
+        \item si cae águila, avanza $a$;
+        \item si cae sol, retrocede $a$;
+        \item no se acuerda de nada.
+      \end{itemize}
+      \bigskip
+      \onslide<4->{\alert{¿Dónde está después de $n$ pasos?}}
+    \end{column}
+    \begin{column}{.44\textwidth}
+      \begin{tikzpicture}[scale=1.05, >=Stealth]
+        \draw[->] (0,0) -- (5.2,0) node[below] {$t$};
+        \draw[->] (0,-1.1) -- (0,2) node[left] {$x$};
+        \draw[trazo, very thick] (0,0) -- (1,.7);
+        \draw<2->[trazo, very thick] (1,.7) -- (2,0);
+        \draw<3->[trazo, very thick] (2,0) -- (3,.7) -- (4,1.4);
+        \fill<1>[red] (1,.7) circle (3pt);
+        \fill<2>[red] (2,0) circle (3pt);
+        \fill<3->[red] (4,1.4) circle (3pt);
+        \node<4-> at (4.6,1.4) {?};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Lo que sí sabemos}
+  \begin{block}{En promedio no va a ningún lado}
+    Los dos pasos son igual de probables: $\E{x_n} = 0$.
+  \end{block}
+  \pause
+  \begin{alertblock}{Pero se aleja}
+    La varianza crece con el número de pasos: $\E{x_n^2} = n\,a^2$.
+  \end{alertblock}
+  \pause
+  \begin{exampleblock}{Un número}
+    Con pasos de un metro, en $10\,000$ pasos se aleja unos \textbf{100 metros}, no diez kilómetros.
+  \end{exampleblock}
+\end{frame}
+
+\section{La ecuación}
+
+\begin{frame}{De un paso a una ecuación}
+  Para estar en $x$ tuvo que venir de un lado o del otro:
+  \begin{align*}
+    p(x,t+\tau) &= \tfrac12\,p(x-a,t) + \tfrac12\,p(x+a,t) \\
+    \uncover<2->{p + \tau\,\partial_t p &\approx p + \tfrac{a^2}{2}\,\partial_x^2 p \\}
+    \uncover<3->{\partial_t p &= D\,\partial_x^2 p, \qquad D = \frac{a^2}{2\tau}}
+  \end{align*}
+  \uncover<3->{Es la ecuación del calor.\footnote{Einstein llegó a ella en 1905 para explicar el movimiento browniano.}}
+\end{frame}
+
+\begin{frame}{La solución}
+  \begin{theorem}[Solución fundamental]
+    Si el caminante sale del origen, entonces
+    \[ p(x,t) = \frac{1}{\sqrt{4\pi D t}}\; e^{-x^2/4Dt}, \qquad \E{x^2} = 2Dt. \]
+  \end{theorem}
+  \pause
+  \begin{proof}
+    En Fourier la ecuación es $\partial_t \hat p = -Dk^2\,\hat p$, con $\hat p(k,0)=1$. Al invertir $e^{-Dk^2t}$ sale la gaussiana.
+  \end{proof}
+\end{frame}
+
+\section{La comprobación}
+
+\begin{frame}{Cuarenta mil caminantes en ROOT}
+  \centering
+  \includegraphics[height=.72\textheight]{campanas.pdf}
+\end{frame}
+
+\begin{frame}{¿Coincide?}
+  \begin{columns}
+    \begin{column}{.5\textwidth}
+      \begin{tabular}{rrr}
+        \toprule
+        $t/\tau$ & $\E{x^2}$ medida & $2Dt$ \\
+        \midrule
+        100 & 99.8 & 100 \\ \pause
+        400 & 401.3 & 400 \\ \pause
+        1600 & 1597.1 & 1600 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \only<1-2>{Vamos fila por fila\dots}%
+      \only<3->{El error es menor que \textcolor{trazo}{medio por ciento}, lo que se espera de $40\,000$ caminantes.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{El programa}
+\begin{verbatim}
+h = ROOT.TH1D("h", "", 121, -121, 121)
+for x in pasos.sum(axis=1):
+    h.Fill(x)
+h.Fit("gaus", "Q")
+\end{verbatim}
+  Cada caminante es un renglón; su posición final es la suma de sus pasos.
+\end{frame}
+
+\begin{frame}{Para llevar}
+  \begin{enumerate}
+    \item<1-> Muchos pasos al azar dan una ley \alert<1>{exacta}.
+    \item<2-> La distancia crece como \alert<2>{$\sqrt{t}$}, no como $t$.
+    \item<3-> La misma ecuación describe el calor, la tinta en el agua y \alert<3>{el precio de una opción}~\cite{bs}.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}{Referencias}
+  \begin{thebibliography}{9}
+    \bibitem{einstein} A. Einstein. \newblock \emph{Über die von der molekularkinetischen Theorie der Wärme geforderte Bewegung}. \newblock Annalen der Physik, 1905.
+    \bibitem{bs} F. Black y M. Scholes. \newblock \emph{The Pricing of Options and Corporate Liabilities}. \newblock Journal of Political Economy, 1973.
+  \end{thebibliography}
+\end{frame}
+
+\end{document}

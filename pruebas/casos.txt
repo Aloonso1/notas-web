@@ -1,0 +1,182 @@
+=== fbox al principio
+\fbox{Marzzcada} y siguezz.
+=== fbox en medio
+Antes \fbox{Marzzcada} y siguezz.
+=== framebox y makebox
+\framebox{Unzzo} \framebox[3cm][c]{Dozzs} \makebox[2cm]{Trezzs} \mbox{Cuazztro} fin.
+=== fbox con parbox
+\fbox{\parbox{.9\textwidth}{Recuazzdro con $x^2$ adenzztro.}}
+=== fbox con minipage
+\fbox{\begin{minipage}{.9\textwidth}Minzzi \[ E = mc^2 \] finzzal.\end{minipage}}
+=== fbox centrada con fórmula
+\begin{center}\fbox{$\displaystyle x = 2$ siezzmpre}\end{center}
+=== colorbox y fcolorbox
+\colorbox{yellow}{Amazzrilla} y \fcolorbox{red}{yellow}{Dozzble} y siguezz.
+=== raise, scale, rotate
+\raisebox{2pt}{Subizzda} \scalebox{2}{Escazzlada} \rotatebox{90}{Girazzda} \reflectbox{Espezzjo} fin.
+=== resizebox con texto
+\resizebox{3cm}{!}{Diezzmo} fin.
+=== resizebox con tabla
+\begin{table}[h]\centering\caption{Titzzulo}\resizebox{\textwidth}{!}{%
+\begin{tabular}{|l|c|c|}\hline Palazzbra & \multicolumn{2}{c|}{Cuenzztas} \\ \cline{2-3} & iguazzles & distinzztas \\ \hline \end{tabular}}\end{table}
+=== adjustbox con tabla
+\begin{adjustbox}{width=\textwidth}\begin{tabular}{cc} Adzza & Adzzb \\ Adzzc & Adzzd \end{tabular}\end{adjustbox}
+=== tabla booktabs
+\begin{tabular}{@{}lS[table-format=2.1]@{}}\toprule Nomzzbre & {Valzzor} \\ \midrule Arzzriba & 2.5 \\ \cmidrule(lr){1-2} Abazzjo & 3.5 \\ \addlinespace[2pt] Otrzzo & 4.5 \\ \bottomrule\end{tabular}
+=== tabla con colores
+\begin{tabular}{|c|c|}\hline \rowcolor{gray!20} Colzzor & \cellcolor{red!10} Celzzda \\ \hline Azzb & Czzd \\ \hline\end{tabular}
+=== tabularx
+\begin{tabularx}{\textwidth}{|X|l|}\hline Anchzza & Corzzta \\ \hline Dezzb & Dezzc \\ \hline\end{tabularx}
+=== longtable
+\begin{longtable}{|c|c|}\caption{Larzzga}\\ \hline Cabzza & Cabzzb \\ \hline \endfirsthead \hline Contzza & Contzzb \\ \hline \endhead \hline \endfoot Filzza & Filzzb \\ Filzzc & Filzzd \\ \end{longtable}
+=== tabla con multirow
+\begin{tabular}{|c|c|}\hline \multirow{2}{*}{Juntzza} & Derzza \\ \cline{2-2} & Derzzb \\ \hline\end{tabular}
+=== tcolorbox con título
+\begin{tcolorbox}[title=Titzzulo de caja, colback=red!5]Dentzzro.\end{tcolorbox}
+=== newtcolorbox con título
+\begin{cuadro}{Rotzzulo}Contezznido.\end{cuadro}
+=== newtcolorbox sin título
+\begin{aviso}Cuidazzdo.\end{aviso}
+=== newtcbtheorem
+\begin{teo}{Nomzzbre}{eti}Enunzzciado.\end{teo} Ver \ref{th:eti}.
+=== newmdtheoremenv
+\begin{prop}Propozzsicion.\end{prop}
+=== teorema con nombre
+\begin{teorema}[Pitagzzoras]\label{t:p}Triazzngulo.\end{teorema} Ver \ref{t:p}.
+=== mdframed
+\begin{mdframed}[linewidth=2pt]Marczzo.\end{mdframed}
+=== algoritmo
+\begin{algorithm}\caption{Promezzdio}\label{alg:p}\begin{algorithmic}[1]\Require Entrzzada \Ensure Salizzda \State Priezzmero \Comment{comezzntario} \For{condizzcion} \State Denzztro \If{prezzgunta} \State Sizz \ElsIf{otrzza} \State Talzz \Else \State Nozz \EndIf \EndFor \While{mienzztras} \State Girzza \EndWhile \State \Return Resuzzltado \end{algorithmic}\end{algorithm} El algoritmo \ref{alg:p}.
+=== multicols
+\begin{multicols}{2}Coluzzmna unzzo. \columnbreak Coluzzmna dozzs.\end{multicols}
+=== description
+\begin{description}\item[Terzzmino] Defizznicion. \item[Otrzzo] Mazzs.\end{description}
+=== enumerate con letras
+\begin{enumerate}[label=(\alph*)]\item Letrzza \item Letrzzb\end{enumerate}
+=== enumerate resume
+\begin{enumerate}\item Primzzero\end{enumerate} Mezzdio \begin{enumerate}[resume]\item Segunzzdo\end{enumerate}
+=== marginpar y nota al pie
+Texzzto\marginpar{Margzzen} con nota\footnote{Piezz de pagina} y \footnotemark \footnotetext{Otrozz pie}.
+=== subrayados
+\underline{Subrazzya} \uline{Dobzzle} \sout{Tachazzda} \hl{Marcazztextos} \ul{Linzzea} \st{Borrazzda}
+=== tamaños y letra
+{\large Granzzde} \textsc{Versazzlitas} \texttt{Maquizzna} \textsf{Paloszzeco} {\bf Viezzja} \uppercase{Mayuzzs} \MakeUppercase{Otramazzy}
+=== subfigure
+\begin{figure}\centering\begin{subfigure}{.4\textwidth}\centering Conzzta\caption{Subuzzno}\end{subfigure}\caption{Juntazzs}\end{figure}
+=== quote y verse
+\begin{quote}Cizzta.\end{quote}\begin{quotation}Cizztalarga.\end{quotation}\begin{verse}Vezzrso\end{verse}
+=== flush
+\begin{flushright}Derezzcha\end{flushright}\begin{flushleft}Izquzzierda\end{flushleft}\centerline{Cenzztro}
+=== parrafo con titulo
+\paragraph{Parrazzfo} Siguezz. \subparagraph{Subpazzrrafo} Maszz.
+=== orden con opcional
+\nota{Ordezzn} y \nota[rojzzo]{Otrazzorden}
+=== NewDocumentCommand
+\resalta{Nuevazz} y \resalta[doszz]{Nuevazzb}
+=== entorno propio
+\begin{solucion}Solzzu.\end{solucion}
+=== proof con nombre
+\begin{proof}[Idezza]Demuezzstra.\end{proof}
+=== epigraph
+\epigraph{Epigrzza}{Autozzr}
+=== química
+Agua \ce{H2O} y \(\ce{CO2 + C -> 2 CO}\) finzz.
+=== enlaces
+\href{https://ejemplo.org}{Enlazzce} \url{https://ejemplo.org/zzurl}
+=== ecuación con intertext
+\begin{align} a &= b \\ \intertext{dondezz} c &= d \end{align} Finzz.
+=== unidades en fórmula
+$\theta = \SI{90}{\degree}$, $c = \SI{3.00e8}{\meter\per\second}$, $g=\qty{9.81}{\metre\per\second\squared}$, $\si{\micro\meter}$, $\ang{30}$, $\num{1.5e-3}$ finzz.
+=== DeclareMathOperator y pares
+$\sen x$, $\norma{v}$, $\norma*{\frac{a}{b}}$, $\vect{F}$ finzz.
+=== símbolos raros
+$\mathds{1}$, $\mathbbm{1}$, $\bm{\alpha}$, $\cancel{x}$, $\slashed{p}$, $\iint$, $\oiint$, $\xrightarrow{n\to\infty}$, $\prescript{14}{6}{C}$, $\mathclap{x}$, $\substack{a\\b}$, $\underbrace{a}_{b}$ finzz.
+=== física
+$\dv{x}{t}$, $\pdv[2]{f}{x}$, $\bra{a}\ket{b}$, $\braket{a}{b}$, $\mel{a}{H}{b}$, $\abs{x}$, $\norm{x}$, $\comm{A}{B}$, $\qty(\frac{a}{b})$, $\vb{E}$, $\grad f$, $\div \vb{E}$, $\curl \vb{B}$, $\laplacian f$, $\dd{x}$, $\eval{x}_0^1$, $\tr A$, $\order{x^2}$ finzz.
+=== dcases y casos
+\[ f = \begin{dcases} 1 & \text{si } x > 0 \\ 0 & \text{otrozz caso} \end{dcases} \] Finzz.
+=== lista con guiones propios
+\begin{itemize}\item[--] Guiozzn \item[$\star$] Estrezzlla\end{itemize}
+=== verbatim y lstlisting
+\begin{verbatim}
+codizzgo \fbox{talcuzzal}
+\end{verbatim}
+\verb|unzzo{dos|
+=== tikz con texto después
+\begin{tikzpicture}\draw (0,0) -- (1,1);\end{tikzpicture} Desputzzes.
+=== saltos y rayas
+Anzztes \\[1em] Despuzzes \hrule \bigskip \noindent\rule{\textwidth}{.4pt} Finzz \newline Otrazzlinea \vfill \dotfill Puntzzos
+=== wrapfigure
+\begin{wrapfigure}{r}{.4\textwidth}\centering Envuzzelta\caption{Pienzzvuelto}\end{wrapfigure} Textzzo.
+=== abreviaturas y acentos
+\'Arbolzz, ni\~nozz, ping\"uinozz, ``comillazzs'', \textquotedblleft Otrazzs\textquotedblright, \guillemotleft Angulazzres\guillemotright, \% \& \# \_ \{ \} \S \P \dag \dots \ldots \copyright
+=== if comentado
+\iffalse Ocultoxx \fi \ifx\a\a Visizzble\fi
+=== listas anidadas
+\begin{enumerate}\item Primzza \begin{enumerate}\item Hijzza \begin{enumerate}\item Nietzza\end{enumerate}\end{enumerate}\item Segzza\end{enumerate}
+=== itemize con opciones
+\begin{itemize}[noitemsep, leftmargin=*]\item Opzza \item Opzzb\end{itemize}\begin{description}[leftmargin=2cm, style=nextline]\item[Clavzze] Valzzor\end{description}
+=== subecuaciones
+\begin{subequations}\label{e:sub}\begin{align} a &= b \label{e:a}\\ c &= d \label{e:b}\end{align}\end{subequations} Ver \eqref{e:a}, \eqref{e:b} y \eqref{e:sub} finzz.
+=== split y multline
+\begin{equation}\label{e:s}\begin{split} a &= b \\ &= c\end{split}\end{equation} \begin{multline} a + b \\ + c\end{multline} Ver \eqref{e:s} finzz.
+=== tag raro y empheq
+\begin{equation} x = 1 \tag{$*$}\label{e:t}\end{equation} \begin{empheq}[box=\fbox]{align} a &= b\end{empheq} Ver \eqref{e:t} finzz.
+=== portada propia
+\begin{titlepage}\centering {\LARGE UNIVERZZSIDAD} \\[1cm] {\Large Tarezza 3}\\ \vspace{1cm} \textbf{Alumnzzo} \vfill 12 de mayo de 2026\end{titlepage} Despuzzes.
+=== graphicspath
+\graphicspath{{figuras/}{otras/}} \includegraphics[width=.5\textwidth]{campanas} Pielzzibre.
+=== codigo de un archivo
+\lstinputlisting[language=Python]{partes/codigo.py} Despuzzes.
+=== inputminted
+\inputminted{python}{partes/codigo.py} Despuzzes.
+=== subfile
+\subfile{partes/otro} Despuzzes.
+=== import
+\import{partes/}{otro} Despuzzes.
+=== otros idiomas y comillas
+\foreignlanguage{english}{Englzzish} \enquote{Citazzda} \textquote{Otrazzq}
+=== superíndices y símbolos
+1\textsuperscript{erzz} H\textsubscript{dozz} 5\textdegree{} \texteuro{} \pounds \textbar \textasciitilde \LaTeX \TeX \slash{} barrazz \today
+=== nameref y hyperref
+\subsection{Subzztitulo}\label{s:x} Ver \nameref{s:x}, \hyperref[s:x]{textozz}, \autoref{s:x}, \cref{s:x} y \ref{s:x}.
+=== tabla con notas
+\begin{table}\begin{threeparttable}\caption{Conzznotas}\begin{tabular}{cc} Azza & Azzb\tnote{a} \\ \end{tabular}\begin{tablenotes}\item[a] Notazza\end{tablenotes}\end{threeparttable}\end{table}
+=== minipáginas
+\begin{minipage}{.45\textwidth}Izqzz\end{minipage}\hfill\begin{minipage}{.45\textwidth}Derzz\end{minipage}
+=== apéndice y saltos
+\newpage \clearpage \appendix \section{Extrazz} Finzz \pagebreak \listoffigures \tableofcontents
+=== thanks y tamaños en grupo
+{\Large\bfseries Grandzzota} {\itshape Inclinzzada} {\color{red} Rojzza} \textcolor{blue!50!black}{Azuzzl} {\sc Versazz}
+=== frac en texto y ensuremath
+\ensuremath{x^2} y \(\frac{1}{2}\) finzz \dots{} \textnormal{Normzzal} \emph{Enfazzsis \emph{dentzzro}}
+=== operadores
+\[ \operatorname{Var}(X) = \operatorname*{arg\,max}_{x} \left\{ \frac{\partial^2 f}{\partial x^2}\middle| x > 0\right\} \quad \overset{!}{=} \stackrel{\text{def}}{=} \xleftarrow[a]{b} \] Finzz.
+=== matrices
+\[ \begin{pmatrix} a & b \\ c & d\end{pmatrix} \begin{bmatrix*}[r] 1 & -2\end{bmatrix*} \begin{vmatrix} x\end{vmatrix} \left(\begin{array}{c|c} 1 & 2 \\ \hline 3 & 4\end{array}\right) \] Finzz.
+=== diagramas conmutativos
+\begin{tikzcd} A \arrow[r, "f"] & B\end{tikzcd} Finzz.
+=== notas al pie en tabla y título
+Texzzto\footnote{Con \textbf{negzzrita} y $x$.} Finzz.
+=== cajas propias con argumentos
+\newcommand{\caja}[1]{\fbox{#1}} \caja{Encajzzada} y $\caja{x=1}$ finzz.
+=== environment con tcolorbox adentro
+\newenvironment{importante}[1]{\begin{tcolorbox}[title=#1]}{\end{tcolorbox}} \begin{importante}{Titzzulin}Cuerzzpo\end{importante}
+=== algorithm2e
+\begin{algorithm2e}[H]\caption{Dozzs}\KwData{Entrzza}\KwResult{Salzza} inicizza\; \While{condizza}{leezza\; \eIf{siizza}{haczza\;}{nozza\;}} \For{$i\gets 1$ \KwTo $n$}{sumzza\;} \Return{finzza}\;\end{algorithm2e}
+=== examen
+\begin{questions}\question[10] Pregzza \begin{parts}\part[5] Inczza \part Inczzb\end{parts} \question Otrazz\end{questions}
+=== tasks
+\begin{tasks}(2) \task Tazzuno \task Tazzdos\end{tasks}
+=== begin center con tabla y figura
+\begin{center}\begin{tabular}{c} Solizza \end{tabular}\captionof{table}{Titczza}\end{center}
+=== comandos con asterisco
+\section*{Sinnumzz} \addcontentsline{toc}{section}{Sinnum} \subsection*{Subsinzz} \paragraph*{Parrzz} Finzz.
+=== math con texto
+$\text{si $x>0$ entonces}$ y $\mbox{otro}$, $\textrm{recta}$, $\textbf{N}$, $\mathit{abc}$, $\mathsf{T}$, $\mathfrak{g}$, $\mathscr{L}$ finzz.
+=== negaciones y relaciones
+$\not\in$, $\nsubseteq$, $\lesssim$, $\gtrsim$, $\propto$, $\sim$, $\simeq$, $\cong$, $\equiv$, $\doteq$, $\triangleq$, $\coloneqq$, $\vDash$, $\perp$, $\parallel$, $\hbar$, $\ell$, $\Re$, $\aleph$ finzz.
+=== derivadas y más física
+$\dv[2]{x}{t}$, $\pdv{f}{x}{y}$, $\fdv{F}{g}$, $\expval{A}{\psi}$, $\ketbra{a}{b}$, $\acomm{A}{B}$, $\pb{f}{g}$, $\mqty(a & b \\ c & d)$, $\va{a}\cross\va{b}$, $\vu{n}$, $\flatfrac{a}{b}$, $\Tr$, $\rank$, $\erf$, $\principalvalue$, $\ip{a}{b}$, $\op{a}{b}$, $\dyad{a}{b}$, $\mqty{\imat{2}}$, $\qq{y}$, $\qif$, $\eval{f}_{a}^{b}$ finzz.
+=== llaves sueltas
+\llbracket no; $\llbracket 1, n \rrbracket$, $\vv{AB}$, $\sfrac{1}{2}$, $\iddots$, $\slashed{D}$, $\bm{x}$ finzz.

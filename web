@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# web nota.ipynb → la abre como página web.   melate → la publica.   (Los detalles: web ayuda)
+# Activa el entorno «apuntes» por su cuenta: funciona desde cualquier terminal, en Linux y en Mac.
+
+yo="${BASH_SOURCE[0]}"; nombre="$(basename "$0")"
+while [ -h "$yo" ]; do                                   # sigue los enlaces hasta la carpeta del proyecto
+  d="$(cd -P "$(dirname "$yo")" && pwd)"; yo="$(readlink "$yo")"
+  case "$yo" in /*) ;; *) yo="$d/$yo" ;; esac
+done
+aqui="$(cd -P "$(dirname "$yo")" && pwd)"
+
+if [ "$CONDA_DEFAULT_ENV" != apuntes ] || [ -z "$QUARTO_DENO" ]; then
+  listo=
+  for c in "$CONDA_EXE" ~/miniconda3/bin/conda ~/miniforge3/bin/conda ~/anaconda3/bin/conda ~/mambaforge/bin/conda /opt/miniconda3/bin/conda /opt/homebrew/Caskroom/miniforge/base/bin/conda; do
+    if [ -x "$c" ]; then
+      eval "$("$c" shell.bash hook)"
+      if conda activate apuntes 2>/dev/null; then listo=si; break; fi
+    fi
+  done
+  if [ -z "$listo" ]; then
+    echo "  No encontré el entorno «apuntes» de conda. Para crearlo: $aqui/instalar"; exit 1
+  fi
+fi
+
+[ "$nombre" = melate ] && set -- publicar "$@"
+exec python "$aqui/web.py" "$@"

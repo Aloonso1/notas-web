@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Deja listas las órdenes web y melate. Se puede correr las veces que quieras: solo agrega lo que falte.
+#
+#   ./instalar              lo normal
+#   ./instalar --con-root   además instala ROOT, para hacer gráficas con ROOT
+
+cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
+aqui="$(pwd -P)"; root=
+# lo que usa el programa y lo de siempre para escribir cuadernos; quarto trae pandoc, que lee el LaTeX, y Deno, que dibuja las fórmulas
+paquetes="python=3.12 quarto=1.10 poppler gh beautifulsoup4 pillow pyyaml nbformat nbclient ipykernel jupyterlab numpy scipy pandas matplotlib"
+[ "$1" = --con-root ] && root=si
+termina() { echo; echo "  $1"; exit 1; }
+si() {                                                   # pregunta sí o no; sin teclado, no
+  [ -t 0 ] || return 1
+  printf "  %s [S/n] " "$1"; read -r r
+  case "$r" in ""|s|S|si|Si|sí|Sí|y|Y) return 0 ;; *) return 1 ;; esac
+}
+
+# 1. conda, que instala todo lo demás
+conda=
+for c in "$CONDA_EXE" ~/miniforge3/bin/conda ~/miniconda3/bin/conda ~/anaconda3/bin/conda ~/mambaforge/bin/conda /opt/miniconda3/bin/conda /opt/homebrew/Caskroom/miniforge/base/bin/conda; do
+  [ -x "$c" ] && { conda="$c"; break; }
+done
+[ -n "$conda" ] || termina "Falta conda. Descárgalo de https://conda-forge.org/download/, instálalo, abre otra terminal y vuelve a correr ./instalar"
+
+# 2. el entorno «apuntes»: se crea, o se completa si ya lo tienes
+falta_en_el_entorno='
+import importlib.util as u, os, shutil, sys
+if sys.version_info < (3, 12): print("python=3.12")
+print(*[p for m, p in (("bs4", "beautifulsoup4"), ("PIL", "pillow"), ("yaml", "pyyaml"), ("nbformat",) * 2, ("nbclient",) * 2, ("ipykernel",) * 2) if not u.find_spec(m)])
+if not os.path.exists(os.path.join(sys.prefix, "bin", "quarto")): print("quarto=1.10")
+if not shutil.which("pdftocairo"): print("poppler")
+if not shutil.which("gh"): print("gh")
+'
+if "$conda" run -n apuntes python -c "" >/dev/null 2>&1; then
+  falta="$("$conda" run -n apuntes python -c "$falta_en_el_entorno" | xargs)"
+  if [ -n "$falta" ]; then
+    echo; echo "  A tu entorno «apuntes» le falta: $falta"
+    si "¿Lo instalo?" || termina "Cuando quieras: conda install -n apuntes --override-channels -c conda-forge $falta"
+    # shellcheck disable=SC2086
+    "$conda" install -y -n apuntes --override-channels -c conda-forge $falta || termina "conda no pudo instalarlo; arriba dice por qué."
+  fi
+else
+  echo; echo "  Creo el entorno «apuntes» con Python, Quarto y Jupyter. La primera vez descarga bastante."
+  # shellcheck disable=SC2086
+  "$conda" create -y -n apuntes --override-channels -c conda-forge $paquetes || termina "conda no pudo crear el entorno; arriba dice por qué."
+fi
+if [ -n "$root" ]; then
+  "$conda" install -y -n apuntes --override-channels -c conda-forge root || termina "conda no pudo instalar ROOT; arriba dice por qué."
+fi
+
+# 3. las órdenes, para usarlas desde cualquier carpeta
+mkdir -p ~/.local/bin
+for n in web melate; do
+  d=~/.local/bin/$n
+  if [ -e "$d" ] && { [ ! -h "$d" ] || [ ! -f "$(dirname "$(readlink "$d")")/web.py" ]; }; then
+    echo; echo "  Ya tienes otro programa llamado $n en ~/.local/bin y no lo toco. Usa $aqui/web en su lugar."
+  else
+    ln -sf "$aqui/web" "$d"
+  fi
+done
+case ":$PATH:" in
+  *":$HOME/.local/bin:"*) ;;
+  *) linea='export PATH="$HOME/.local/bin:$PATH"'
+     case "$SHELL" in */zsh) rc=~/.zshrc ;; *) rc=~/.bashrc; [ "$(uname)" = Darwin ] && rc=~/.bash_profile ;; esac
+     echo; echo "  Para que tu terminal encuentre web y melate, $rc necesita esta línea:"; echo "    $linea"
+     if si "¿La agrego?"; then printf '\n%s\n' "$linea" >> "$rc"; fi ;;
+esac
+
+echo; echo "  Listo. Abre otra terminal y prueba con un ejemplo:"; echo "    web $aqui/ejemplos/platica.tex"; echo

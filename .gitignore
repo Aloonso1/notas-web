@@ -1,0 +1,8 @@
+# Lo tuyo se queda en tu computadora: tu lista de notas, tus páginas y los datos de tu sitio
+/notas.yml
+/publicacion.json
+/publico/
+/.obra/
+
+__pycache__/
+.DS_Store

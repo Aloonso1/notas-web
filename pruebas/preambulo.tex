@@ -1,0 +1,14 @@
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\usepackage{amsmath,amssymb,amsthm,mathtools,physics,siunitx,graphicx,xcolor,tcolorbox,mdframed,algorithm,algpseudocode,booktabs,multirow,tabularx,longtable,enumitem,multicol,hyperref,cancel,soul,ulem,bm,mhchem}
+\newtheorem{teorema}{Teorema}
+\newtcolorbox{cuadro}[1]{colback=blue!5,colframe=blue,title=#1}
+\newtcolorbox{aviso}{colback=red!5}
+\newtcbtheorem[number within=section]{teo}{Teorema}{colback=green!5}{th}
+\newmdtheoremenv{prop}{Proposición}
+\newcommand{\nota}[2][azul]{\textbf{#2} (#1)}
+\NewDocumentCommand{\resalta}{O{uno} m}{\emph{#2} #1}
+\DeclareMathOperator{\sen}{sen}
+\DeclarePairedDelimiter{\norma}{\lVert}{\rVert}
+\newenvironment{solucion}{\par\textbf{Solución.}}{\hfill$\blacksquare$}
+\newcommand{\vect}[1]{\mathbf{#1}}
